@@ -6,10 +6,10 @@ export function Mark({ size = 28 }: { size?: number }) {
 
 export function Logo({ to = "/", compact = false }: { to?: string; compact?: boolean }) {
   return (
-    <Link to={to} className="logo" aria-label="OBSYDIA AI">
+    <Link to={to} className="logo" aria-label="Alurb AI">
       <Mark size={compact ? 26 : 30} />
       <span className="logo-word">
-        OBSYDIA<span className="logo-ai">AI</span>
+        Alurb<span className="logo-ai">AI</span>
       </span>
     </Link>
   );
