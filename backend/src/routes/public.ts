@@ -20,13 +20,13 @@ publicRouter.get("/config", async (_req, res) => {
   res.setHeader("Cache-Control", "no-store");
   res.json({
     app: {
-      name: brand(process.env.APP_NAME || e.APP_NAME, "Alurb AI"),
+      name: brand(e.APP_NAME, "Alurb AI"),
       creator: e.APP_CREATOR,
-      email: process.env.ADMIN_EMAIL || process.env.SUPPORT_EMAIL || "",
-      url: process.env.FRONTEND_URL || "https://alurb.vercel.app"
+      email: e.ADMIN_EMAIL || e.SUPPORT_EMAIL || "",
+      url: e.FRONTEND_URL
     },
     ai: {
-      displayName: brand(process.env.APP_DISPLAY_NAME || ai.displayName, "Alurb"),
+      displayName: brand(e.APP_DISPLAY_NAME || ai.displayName, "Alurb"),
       provider: ai.provider,
       welcomeMessage: brand(ai.welcomeMessage, "Welcome to Alurb AI. What would you like to create today?"),
       welcomeMessageFr: brand(ai.welcomeMessageFr, "Bienvenue sur Alurb AI. Que souhaitez-vous créer aujourd'hui ?"),
