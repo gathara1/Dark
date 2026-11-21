@@ -11,37 +11,27 @@ export const CSRF_COOKIE = "obs_csrf";
 
 declare global {
   namespace Express {
-    interface Request {
-      user?: any;
-      sessionId?: string;
-      apiKey?: any;
-    }
+    interface Request { user?: any; sessionId?: string; apiKey?: any; }
   }
 }
 
-export function secureCookies() {
-  return env().APP_URL.startsWith("https://");
-}
-
-function cookieBase() {
-  return { httpOnly: true, secure: secureCookies(), sameSite: "lax" as const, path: "/" };
+const productionCookies = () => env().NODE_ENV === "production";
+function cookieOptions(httpOnly: boolean) {
+  return { httpOnly, secure: productionCookies(), sameSite: "lax" as const, path: "/" };
 }
 
 export async function createSession(req: Request, res: Response, user: any) {
   const raw = randomToken(32);
   const ttlMs = env().SESSION_TTL_DAYS * 86400_000;
   const session = await Session.create({
-    userId: user._id,
-    tokenHash: sha256(raw),
+    userId: user._id, tokenHash: sha256(raw),
     userAgent: String(req.headers["user-agent"] || "").slice(0, 300),
-    ipHash: ipHash(req),
-    expiresAt: new Date(Date.now() + ttlMs)
+    ipHash: ipHash(req), expiresAt: new Date(Date.now() + ttlMs)
   });
   const token = jwt.sign({ sid: String(session._id), uid: String(user._id), sv: user.sessionVersion, t: raw }, env().JWT_SECRET, {
-    expiresIn: Math.floor(ttlMs / 1000),
-    issuer: "obsydia-ai"
+    expiresIn: Math.floor(ttlMs / 1000), issuer: "obsydia-ai"
   });
-  res.cookie(SESSION_COOKIE, token, { ...cookieBase(), maxAge: ttlMs });
+  res.cookie(SESSION_COOKIE, token, { ...cookieOptions(true), maxAge: ttlMs });
   issueCsrf(res);
   await User.updateOne({ _id: user._id }, { $set: { lastLoginAt: new Date(), lastActiveAt: new Date() } });
   return session;
@@ -49,13 +39,13 @@ export async function createSession(req: Request, res: Response, user: any) {
 
 export function issueCsrf(res: Response) {
   const token = randomToken(24);
-  res.cookie(CSRF_COOKIE, token, { httpOnly: false, secure: secureCookies(), sameSite: "lax", path: "/" });
+  res.cookie(CSRF_COOKIE, token, cookieOptions(true));
   return token;
 }
 
 export async function destroySession(req: Request, res: Response) {
   if (req.sessionId) await Session.updateOne({ _id: req.sessionId }, { $set: { revokedAt: new Date() } });
-  res.clearCookie(SESSION_COOKIE, cookieBase());
+  res.clearCookie(SESSION_COOKIE, cookieOptions(true));
 }
 
 export async function loadUser(req: Request, _res: Response, next: NextFunction) {
@@ -105,8 +95,7 @@ export function requireAdmin(req: Request, res: Response, next: NextFunction) {
 export function csrfProtection(req: Request, _res: Response, next: NextFunction) {
   if (["GET", "HEAD", "OPTIONS"].includes(req.method)) {
     if (!req.cookies?.[CSRF_COOKIE]) {
-      const token = issueCsrf(_res);
-      if (req.cookies) req.cookies[CSRF_COOKIE] = token;
+      issueCsrf(_res);
     }
     return next();
   }

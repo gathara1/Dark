@@ -10,24 +10,27 @@ export class ApiError extends Error {
   }
 }
 
-function csrf() {
-  const m = document.cookie.match(/(?:^|;\s*)obs_csrf=([^;]+)/);
-  return m ? decodeURIComponent(m[1]!) : "";
-}
+let csrfToken = "";
 
 async function ensureCsrf() {
-  if (!csrf()) await fetch("/api/auth/csrf", { credentials: "same-origin" });
+  const res = await fetch("/api/auth/csrf", { credentials: "include", cache: "no-store" });
+  const data = await res.json().catch(() => null);
+  if (!res.ok || typeof data?.csrfToken !== "string") {
+    throw new ApiError(res.status, data?.error?.code || "csrf_failed", data?.error?.message || "Could not initialize a secure request.");
+  }
+  csrfToken = data.csrfToken;
+  return csrfToken;
 }
 
 async function request<T>(method: string, url: string, body?: unknown, opts: { signal?: AbortSignal } = {}): Promise<T> {
-  if (method !== "GET") await ensureCsrf();
+  const token = method === "GET" ? "" : await ensureCsrf();
   const isForm = typeof FormData !== "undefined" && body instanceof FormData;
   const res = await fetch(url, {
     method,
-    credentials: "same-origin",
+    credentials: "include",
     signal: opts.signal,
     headers: {
-      ...(method !== "GET" ? { "x-csrf-token": csrf() } : {}),
+      ...(method !== "GET" ? { "x-csrf-token": token } : {}),
       ...(body !== undefined && !isForm ? { "content-type": "application/json" } : {})
     },
     body: body === undefined ? undefined : isForm ? (body as FormData) : JSON.stringify(body)
@@ -68,12 +71,12 @@ export interface SseHandlers {
 }
 
 export async function streamPost(url: string, body: unknown, handlers: SseHandlers, signal: AbortSignal) {
-  await ensureCsrf();
+  const token = await ensureCsrf();
   const res = await fetch(url, {
     method: "POST",
-    credentials: "same-origin",
+    credentials: "include",
     signal,
-    headers: { "content-type": "application/json", "x-csrf-token": csrf(), accept: "text/event-stream" },
+    headers: { "content-type": "application/json", "x-csrf-token": token, accept: "text/event-stream" },
     body: JSON.stringify(body)
   });
   if (!res.ok || !res.body) {

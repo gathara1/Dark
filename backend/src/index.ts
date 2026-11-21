@@ -10,6 +10,7 @@ import { expireLapsedPlans } from "./services/billing/subscriptions.js";
 import { ensureInitialAdmin } from "./services/bootstrap.js";
 import { closeRedis } from "./lib/rateLimit.js";
 import { Project } from "./models/index.js";
+import { migrateLegacyAiBranding } from "./services/settings.js";
 
 async function main() {
   let e;
@@ -22,6 +23,7 @@ async function main() {
   ensureDataDirs();
   await connectDb();
   await syncIndexes();
+  await migrateLegacyAiBranding();
   await ensureInitialAdmin();
   await Project.updateMany(
     { status: { $in: ["planning", "generating"] } },
@@ -41,7 +43,6 @@ async function main() {
 
   const sweeper = setInterval(() => void expireLapsedPlans().catch((err) => logger.warn({ err: err.message }, "plan sweep failed")), 10 * 60_000);
   sweeper.unref();
-  
 
   let stopping = false;
   const shutdown = async (signal: string) => {
