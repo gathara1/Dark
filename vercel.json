@@ -1,0 +1,12 @@
+{
+  "rewrites": [
+    {
+      "source": "/api/:path*",
+      "destination": "https://dark-2ira.onrender.com/api/:path*"
+    },
+    {
+      "source": "/preview/:path*",
+      "destination": "https://dark-2ira.onrender.com/preview/:path*"
+    }
+  ]
+}
