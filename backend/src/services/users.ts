@@ -63,11 +63,11 @@ export async function issueVerification(user: any, purpose: "verify_email" | "re
   const base = env().APP_URL;
   const to = target || user.email;
   if (purpose === "verify_email") {
-    await sendEmail(to, "verify_email", user.locale, { code, url: `${base}/verify-email?token=${token}` });
+    void sendEmail(to, "verify_email", user.locale, { code, url: `${base}/verify-email?token=${token}` }).catch(() => undefined);
   } else if (purpose === "reset_password") {
-    await sendEmail(to, "reset_password", user.locale, { url: `${base}/reset-password?token=${token}` });
+    void sendEmail(to, "reset_password", user.locale, { url: `${base}/reset-password?token=${token}` }).catch(() => undefined);
   } else {
-    await sendEmail(to, "change_email", user.locale, { code, url: `${base}/verify-email?token=${token}&change=1` });
+    void sendEmail(to, "change_email", user.locale, { code, url: `${base}/verify-email?token=${token}&change=1` }).catch(() => undefined);
   }
   return { code, token };
 }
