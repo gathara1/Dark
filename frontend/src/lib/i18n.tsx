@@ -5,7 +5,6 @@ import { ApiError } from "./api";
 
 export type Locale = "en" | "fr";
 export type TKey = keyof Dict;
-
 const dicts: Record<Locale, Dict> = { en, fr };
 
 function initialLocale(): Locale {
@@ -34,30 +33,26 @@ export function I18nProvider({ children }: { children: ReactNode }) {
     } catch {}
     document.documentElement.lang = l;
   }, []);
-  const t = useCallback(
-    (key: TKey, vars?: Record<string, string | number>) => {
-      let s = dicts[locale][key] ?? en[key] ?? key;
-      if (vars) for (const [k, v] of Object.entries(vars)) s = s.split(`{${k}}`).join(String(v));
-      return s;
-    },
-    [locale]
-  );
-  const errorText = useCallback(
-    (err: unknown) => {
-      if (err instanceof ApiError) {
-        if (err.code === "validation_error" && Array.isArray(err.details) && err.details.length) {
-          const fields = err.details.slice(0, 3).map((d: any) => `${d.path || "field"}: ${d.message}`).join(" · ");
-          return `${t("err.validation_error")} ${fields}`;
-        }
-        const key = `err.${err.code}` as TKey;
-        if (key in en) return t(key);
-        return err.message || t("err.generic");
+  const t = useCallback((key: TKey, vars?: Record<string, string | number>) => {
+    let s = dicts[locale][key] ?? en[key] ?? key;
+    if (vars) for (const [k, v] of Object.entries(vars)) s = s.split(`{${k}}`).join(String(v));
+    return s;
+  }, [locale]);
+  const errorText = useCallback((err: unknown) => {
+    if (err instanceof ApiError) {
+      console.error("API request failed", { status: err.status, code: err.code, message: err.message });
+      if (err.code === "validation_error" && Array.isArray(err.details) && err.details.length) {
+        const fields = err.details.slice(0, 3).map((d: any) => `${d.path || "field"}: ${d.message}`).join(" · ");
+        return `${t("err.validation_error")} ${fields}`;
       }
-      if (err instanceof TypeError) return t("err.network");
-      return t("err.generic");
-    },
-    [t]
-  );
+      const key = `err.${err.code}` as TKey;
+      if (key in en) return t(key);
+      return err.message || t("err.generic");
+    }
+    console.error("Request failed before receiving a server response", err);
+    if (err instanceof TypeError) return t("err.network");
+    return err instanceof Error && err.message ? err.message : t("err.generic");
+  }, [t]);
   const value = useMemo(() => ({ locale, setLocale, t, errorText }), [locale, setLocale, t, errorText]);
   document.documentElement.lang = locale;
   return <I18nContext.Provider value={value}>{children}</I18nContext.Provider>;

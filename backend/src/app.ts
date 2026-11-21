@@ -82,7 +82,18 @@ export function errorHandler(err: unknown, req: Request, res: Response, _next: N
     code = "duplicate";
     message = "This resource already exists";
   }
-  if (status >= 500) logger.error({ err, path: req.path }, "request failed");
+  const signupRequest = req.method === "POST" && req.path === "/api/auth/signup";
+  if (signupRequest) {
+    console.error("Signup request failed", { error: err, status, code });
+    if (status >= 500) {
+      status = 500;
+      code = "signup_failed";
+      message = "Account creation failed. Please try again later.";
+      details = undefined;
+    }
+  } else if (status >= 500) {
+    logger.error({ err, path: req.path }, "request failed");
+  }
   res.locals.errorCode = code;
   if (res.headersSent) {
     res.end();
@@ -99,7 +110,7 @@ export function createApp() {
   const e = env();
   const app = express();
   app.disable("x-powered-by");
-  app.set("trust proxy", e.TRUST_PROXY);
+  app.set("trust proxy", 1);
 
   app.get("/health", (_req, res) => {
     const ok = dbReady();
@@ -111,31 +122,19 @@ export function createApp() {
   void getAds().catch(() => undefined);
   const adsRefresh = setInterval(() => void getAds(true).catch(() => undefined), 30_000);
   adsRefresh.unref();
-  app.use(
-    helmet({
-      contentSecurityPolicy: {
-        useDefaults: false,
-        directives: {
-          defaultSrc: ["'self'"],
-          scriptSrc: ["'self'", adsSrc("")],
-          styleSrc: ["'self'", "'unsafe-inline'", () => (adsActiveSync() ? "https:" : "")],
-          imgSrc: ["'self'", "data:", "blob:", () => (adsActiveSync() ? "https:" : "")],
-          fontSrc: ["'self'", "data:", () => (adsActiveSync() ? "https:" : "")],
-          connectSrc: ["'self'", () => (adsActiveSync() ? "https: wss:" : "")],
-          mediaSrc: ["'self'", "blob:"],
-          frameSrc: ["'self'", ...(previewOrigin ? [previewOrigin] : []), () => (adsActiveSync() ? "https:" : "")],
-          workerSrc: ["'self'", "blob:"],
-          objectSrc: ["'none'"],
-          baseUri: ["'self'"],
-          formAction: ["'self'"],
-          frameAncestors: ["'self'"],
-          ...(e.NODE_ENV === "production" && e.APP_URL.startsWith("https") ? { upgradeInsecureRequests: [] } : {})
-        }
-      },
-      crossOriginEmbedderPolicy: false,
-      hsts: e.NODE_ENV === "production" && e.APP_URL.startsWith("https") ? { maxAge: 15552000, includeSubDomains: false } : false
-    })
-  );
+  app.use(helmet({
+    contentSecurityPolicy: { useDefaults: false, directives: {
+      defaultSrc: ["'self'"], scriptSrc: ["'self'", adsSrc("")],
+      styleSrc: ["'self'", "'unsafe-inline'", () => (adsActiveSync() ? "https:" : "")],
+      imgSrc: ["'self'", "data:", "blob:", () => (adsActiveSync() ? "https:" : "")],
+      fontSrc: ["'self'", "data:", () => (adsActiveSync() ? "https:" : "")],
+      connectSrc: ["'self'", () => (adsActiveSync() ? "https: wss:" : "")], mediaSrc: ["'self'", "blob:"],
+      frameSrc: ["'self'", ...(previewOrigin ? [previewOrigin] : []), () => (adsActiveSync() ? "https:" : "")],
+      workerSrc: ["'self'", "blob:"], objectSrc: ["'none'"], baseUri: ["'self'"], formAction: ["'self'"],
+      frameAncestors: ["'self'"], ...(e.NODE_ENV === "production" && e.APP_URL.startsWith("https") ? { upgradeInsecureRequests: [] } : {})
+    } }, crossOriginEmbedderPolicy: false,
+    hsts: e.NODE_ENV === "production" && e.APP_URL.startsWith("https") ? { maxAge: 15552000, includeSubDomains: false } : false
+  }));
   app.use(compression({ filter: (req, res) => !String(res.getHeader("Content-Type") || "").includes("text/event-stream") && compression.filter(req, res) }));
   app.use(cors);
   app.use("/api/webhooks", webhooksRouter);
@@ -164,23 +163,15 @@ export function createApp() {
   const candidates = [process.env.STATIC_DIR, path.resolve(here, "../public"), path.resolve(here, "../../frontend/dist")].filter(Boolean) as string[];
   const staticDir = candidates.find((d) => fs.existsSync(path.join(d, "index.html")));
   if (staticDir) {
-    app.use(
-      express.static(staticDir, {
-        index: false,
-        maxAge: "1y",
-        immutable: true,
-        setHeaders: (res, p) => {
-          if (!p.includes(`${path.sep}assets${path.sep}`)) res.setHeader("Cache-Control", "public, max-age=300");
-        }
-      })
-    );
+    app.use(express.static(staticDir, { index: false, maxAge: "1y", immutable: true,
+      setHeaders: (res, p) => { if (!p.includes(`${path.sep}assets${path.sep}`)) res.setHeader("Cache-Control", "public, max-age=300"); }
+    }));
     const indexHtml = fs.readFileSync(path.join(staticDir, "index.html"), "utf8");
     app.get(/^(?!\/api|\/preview|\/health).*/, (_req, res) => {
       res.setHeader("Cache-Control", "no-cache");
       res.type("html").send(indexHtml);
     });
   }
-
   app.use(errorHandler);
   return app;
 }
