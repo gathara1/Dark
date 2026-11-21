@@ -19,29 +19,25 @@ export interface AiSettings {
   maxOutputTokens: number;
 }
 
+const legacyBrand = /obsydia\s*ai/gi;
+const legacyName = /obsydia/gi;
+function rebrandText(value: string) {
+  return value.replace(legacyBrand, "Alurb AI").replace(legacyName, "Alurb");
+}
+
 export function envAiSettings(): AiSettings {
   const e = env();
   const pc = providerConfig();
   return {
-    displayName: e.AI_DISPLAY_NAME,
+    displayName: e.APP_DISPLAY_NAME,
     personality: e.AI_PERSONALITY,
-    systemPrompt: e.AI_SYSTEM_PROMPT,
-    welcomeMessage: e.AI_WELCOME_MESSAGE,
-    welcomeMessageFr: "Bienvenue sur OBSYDIA AI. Que souhaitez-vous créer aujourd'hui ?",
+    systemPrompt: rebrandText(e.AI_SYSTEM_PROMPT),
+    welcomeMessage: rebrandText(e.AI_WELCOME_MESSAGE),
+    welcomeMessageFr: "Bienvenue sur Alurb AI. Que souhaitez-vous créer aujourd'hui ?",
     welcomeSubtitle: { en: "Think. Create. Build. Deploy.", fr: "Pensez. Créez. Construisez. Déployez." },
     suggestions: {
-      en: [
-        "build: Build a responsive portfolio website with a dark theme",
-        "Explain how JWT authentication works with an example",
-        "Find the bug in my JavaScript function",
-        "Plan a REST API for a task manager with Express and MongoDB"
-      ],
-      fr: [
-        "build: Crée un site portfolio responsive au thème sombre",
-        "Explique le fonctionnement de l'authentification JWT avec un exemple",
-        "Trouve le bug dans ma fonction JavaScript",
-        "Planifie une API REST de gestion de tâches avec Express et MongoDB"
-      ]
+      en: ["build: Build a responsive portfolio website with a dark theme", "Explain how JWT authentication works with an example", "Find the bug in my JavaScript function", "Plan a REST API for a task manager with Express and MongoDB"],
+      fr: ["build: Crée un site portfolio responsive au thème sombre", "Explique le fonctionnement de l'authentification JWT avec un exemple", "Trouve le bug dans ma fonction JavaScript", "Planifie une API REST de gestion de tâches avec Express et MongoDB"]
     },
     defaultLanguage: e.AI_DEFAULT_LANGUAGE,
     provider: pc.name,
@@ -73,6 +69,31 @@ export function clearSettingsCache() {
   cache.clear();
 }
 
+/** Idempotently replace legacy product branding in persisted admin settings. */
+export async function migrateLegacyAiBranding() {
+  const doc = await AdminSetting.findOne({ key: "ai" });
+  if (!doc?.value || typeof doc.value !== "object") return false;
+  let changed = false;
+  const visit = (value: unknown): unknown => {
+    if (typeof value === "string") {
+      const updated = rebrandText(value);
+      if (updated !== value) changed = true;
+      return updated;
+    }
+    if (Array.isArray(value)) return value.map(visit);
+    if (value && typeof value === "object") return Object.fromEntries(Object.entries(value).map(([key, child]) => [key, visit(child)]));
+    return value;
+  };
+  const updated = visit(doc.value) as Record<string, unknown>;
+  if (changed) {
+    doc.value = updated;
+    doc.markModified("value");
+    await doc.save();
+    clearSettingsCache();
+  }
+  return changed;
+}
+
 export async function getAiSettings(): Promise<AiSettings> {
   const base = envAiSettings();
   const raw = (await readSetting<Partial<AiSettings> & { modelsProvider?: string }>("ai")) || {};
@@ -90,6 +111,10 @@ export async function getAiSettings(): Promise<AiSettings> {
     if (v === undefined || v === null || v === "") continue;
     (merged as any)[k] = k === "capabilities" || k === "welcomeSubtitle" || k === "suggestions" ? { ...(base as any)[k], ...(v as object) } : v;
   }
+  merged.displayName = rebrandText(merged.displayName || base.displayName);
+  merged.systemPrompt = rebrandText(merged.systemPrompt || base.systemPrompt);
+  merged.welcomeMessage = rebrandText(merged.welcomeMessage || base.welcomeMessage);
+  merged.welcomeMessageFr = rebrandText(merged.welcomeMessageFr || base.welcomeMessageFr);
   if (!merged.models.includes(merged.model)) merged.models = [merged.model, ...merged.models];
   return merged;
 }
