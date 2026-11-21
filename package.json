@@ -1,5 +1,5 @@
 {
-  "name": "dark-obsydia-ai",
+  "name": "alurb-ai",
   "version": "1.0.0",
   "private": true,
   "description": "Self-hosted AI workspace with a local Qwen model: chat, coding agent, project generation, live previews, ZIP artifacts and a developer API.",
@@ -18,14 +18,14 @@
     "test": "npm run test --workspace backend",
     "typecheck": "npm run typecheck --workspace backend && npm run typecheck --workspace frontend"
   },
-  "author": "Inconnu Boy Sensei (https://github.com/INCONNU-BOY-SENSEI)",
+  "author": "Lycifer from fsociety",
   "repository": {
     "type": "git",
-    "url": "https://github.com/INCONNU-BOY-SENSEI/dark-obsydia-ai.git"
+    "url": "https://github.com/gathara1/Dark.git"
   },
-  "homepage": "https://github.com/INCONNU-BOY-SENSEI/dark-obsydia-ai",
+  "homepage": "https://github.com/gathara1/Dark",
   "bugs": {
-    "url": "https://github.com/INCONNU-BOY-SENSEI/dark-obsydia-ai/issues"
+    "url": "https://github.com/gathara1/Dark/issues"
   },
   "keywords": [
     "ai",
