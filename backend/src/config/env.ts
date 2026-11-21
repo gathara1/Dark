@@ -59,7 +59,7 @@ const schema = z.object({
   AI_PROVIDER: z.string().trim().toLowerCase().default("ollama"),
   OLLAMA_URL: z.string().optional().default("http://ollama:11434/v1"),
   OLLAMA_MODEL: z.string().optional().default("qwen3:4b"),
-  AI_BASE_URL: z.string().optional().default("").refine((v) => v === "" || /^https?:\\/\\//.test(v), "must be a URL"),
+  AI_BASE_URL: z.string().optional().default("").refine((v) => v === "" || /^https?:\/\//.test(v), "must be a URL"),
   AI_MODEL: z.string().optional().default(""),
   AI_MODELS: z.string().optional().default(""),
   AI_API_KEYS: jsonArray.default("[]"),
