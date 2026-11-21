@@ -120,16 +120,11 @@ export async function getAiSettings(): Promise<AiSettings> {
     if (v === undefined || v === null || v === "") continue;
     (merged as any)[k] = k === "capabilities" || k === "welcomeSubtitle" || k === "suggestions" ? { ...(base as any)[k], ...(v as object) } : v;
   }
-  // The identity/display copy follows env branding even if old DB overrides remain during migration.
-  merged.displayName = eDisplayName();
+  // Retain database overrides for customizable identity while normalizing legacy brand copy.
   merged.welcomeMessage = rebrandText(merged.welcomeMessage || "Welcome to Alurb AI. What would you like to create today?");
   merged.welcomeMessageFr = rebrandText(merged.welcomeMessageFr || "Bienvenue sur Alurb AI. Que souhaitez-vous créer aujourd'hui ?");
   if (!merged.models.includes(merged.model)) merged.models = [merged.model, ...merged.models];
   return merged;
-}
-
-function eDisplayName() {
-  return env().APP_DISPLAY_NAME || "Alurb";
 }
 
 export async function getAiOverrides() {
