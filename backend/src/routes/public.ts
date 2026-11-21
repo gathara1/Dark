@@ -9,22 +9,33 @@ import { getAds } from "../services/ads.js";
 
 export const publicRouter = Router();
 
+const brand = (value: string, fallback: string) =>
+  (value || fallback).replace(/obsydia\s*ai/gi, "Alurb AI").replace(/obsydia/gi, "Alurb");
+
 publicRouter.get("/config", async (_req, res) => {
   const e = env();
   const ai = await getAiSettings();
   const plans = await getPlans();
   const ads = await getAds();
-  res.setHeader("Cache-Control", "public, max-age=30");
+  res.setHeader("Cache-Control", "no-store");
   res.json({
-    app: { name: e.APP_NAME, creator: e.APP_CREATOR, email: e.APP_EMAIL, url: e.APP_URL },
+    app: {
+      name: brand(process.env.APP_NAME || e.APP_NAME, "Alurb AI"),
+      creator: e.APP_CREATOR,
+      email: process.env.ADMIN_EMAIL || process.env.SUPPORT_EMAIL || "",
+      url: process.env.FRONTEND_URL || "https://alurb.vercel.app"
+    },
     ai: {
-      displayName: ai.displayName,
+      displayName: brand(process.env.APP_DISPLAY_NAME || ai.displayName, "Alurb"),
       provider: ai.provider,
-      welcomeMessage: ai.welcomeMessage,
-      welcomeMessageFr: ai.welcomeMessageFr,
+      welcomeMessage: brand(ai.welcomeMessage, "Welcome to Alurb AI. What would you like to create today?"),
+      welcomeMessageFr: brand(ai.welcomeMessageFr, "Bienvenue sur Alurb AI. Que souhaitez-vous créer aujourd'hui ?"),
       welcomeSubtitle: ai.welcomeSubtitle,
       suggestions: ai.suggestions,
-      model: ai.model, models: ai.models, capabilities: ai.capabilities },
+      model: ai.model,
+      models: ai.models,
+      capabilities: ai.capabilities
+    },
     auth: { google: Boolean(e.GOOGLE_CLIENT_ID && e.GOOGLE_CLIENT_SECRET), emailDelivery: mailConfigured() || e.NODE_ENV !== "production" },
     payments: { stripe: stripeConfigured(), paypal: paypalConfigured(), stripePublishableKey: e.STRIPE_PUBLISHABLE_KEY || null },
     voice: { transcription: await transcriptionAvailable() },

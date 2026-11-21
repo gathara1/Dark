@@ -28,6 +28,7 @@ import { publicRouter } from "./routes/public.js";
 import { adsActiveSync, getAds } from "./services/ads.js";
 
 const startedAt = Date.now();
+const ALURB_ORIGIN = "https://alurb.vercel.app";
 
 function cors(req: Request, res: Response, next: NextFunction) {
   const origin = req.get("origin");
@@ -36,7 +37,7 @@ function cors(req: Request, res: Response, next: NextFunction) {
     res.setHeader("Access-Control-Allow-Headers", "Authorization, Content-Type");
     res.setHeader("Access-Control-Allow-Methods", "GET, POST, DELETE, OPTIONS");
     res.setHeader("Access-Control-Max-Age", "600");
-  } else if (origin && corsOrigins().includes(origin)) {
+  } else if (origin && new Set([...corsOrigins(), ALURB_ORIGIN]).has(origin)) {
     res.setHeader("Access-Control-Allow-Origin", origin);
     res.setHeader("Access-Control-Allow-Credentials", "true");
     res.setHeader("Access-Control-Allow-Headers", "Content-Type, X-CSRF-Token");

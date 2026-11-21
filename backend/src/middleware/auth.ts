@@ -20,11 +20,12 @@ declare global {
 }
 
 export function secureCookies() {
-  return env().APP_URL.startsWith("https://");
+  return env().NODE_ENV === "production" || env().APP_URL.startsWith("https://");
 }
 
 function cookieBase() {
-  return { httpOnly: true, secure: secureCookies(), sameSite: "lax" as const, path: "/" };
+  const secure = secureCookies();
+  return { httpOnly: true, secure, sameSite: (secure ? "none" : "lax") as "none" | "lax", path: "/" };
 }
 
 export async function createSession(req: Request, res: Response, user: any) {
@@ -48,8 +49,9 @@ export async function createSession(req: Request, res: Response, user: any) {
 }
 
 export function issueCsrf(res: Response) {
+  const secure = secureCookies();
   const token = randomToken(24);
-  res.cookie(CSRF_COOKIE, token, { httpOnly: false, secure: secureCookies(), sameSite: "lax", path: "/" });
+  res.cookie(CSRF_COOKIE, token, { httpOnly: false, secure, sameSite: secure ? "none" : "lax", path: "/" });
   return token;
 }
 
