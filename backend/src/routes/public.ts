@@ -38,6 +38,7 @@ publicRouter.get("/config", async (_req, res) => {
       zipUploads: p.zipUploads,
       voiceInput: p.voiceInput,
       advancedProjects: p.advancedProjects,
+      securityAssistant: p.securityAssistant,
       priority: p.priority,
       promoEligible: p.promoEligible,
       teams: p.teams,
