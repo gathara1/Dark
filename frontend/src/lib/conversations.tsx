@@ -7,6 +7,7 @@ export interface ConversationItem {
   lastMessageAt: string;
   messageCount: number;
   projectId: string | null;
+  mode?: "chat" | "security";
   pinned: boolean;
 }
 
