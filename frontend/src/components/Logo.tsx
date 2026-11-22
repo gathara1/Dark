@@ -1,27 +1,37 @@
 import { Link } from "react-router-dom";
 
+const LOGO_SRC = "https://files.catbox.moe/rgvxwj.png";
+
 export function Mark({ size = 28 }: { size?: number }) {
   return (
-    <span
+    <img
       aria-hidden="true"
       className="mark"
+      src={LOGO_SRC}
+      alt=""
+      width={size}
+      height={size}
+      loading="eager"
+      decoding="async"
+      draggable={false}
       style={{
         width: size,
         height: size,
-        display: "inline-grid",
-        placeItems: "center",
-        borderRadius: "9px",
-        background: "linear-gradient(135deg, #8b5cf6, #22d3ee)",
-        color: "#08090D",
-        fontWeight: 800,
-        fontSize: Math.round(size * 0.62),
-        lineHeight: 1
+        display: "block",
+        objectFit: "cover",
+        flexShrink: 0
       }}
-    >A</span>
+    />
   );
 }
 
-export function Logo({ to = "/", compact = false }: { to?: string; compact?: boolean }) {
+export function Logo({
+  to = "/",
+  compact = false
+}: {
+  to?: string;
+  compact?: boolean;
+}) {
   return (
     <Link to={to} className="logo" aria-label="Alurb AI">
       <Mark size={compact ? 26 : 30} />
