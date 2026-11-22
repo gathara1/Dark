@@ -29,6 +29,7 @@ export interface PlanInfo {
   zipUploads: boolean;
   voiceInput: boolean;
   advancedProjects: boolean;
+  securityAssistant: boolean;
   priority: boolean;
   promoEligible: boolean;
   teams: boolean;
