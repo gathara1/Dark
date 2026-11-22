@@ -7,6 +7,7 @@ import { Login, Register, ForgotPassword, ResetPassword, VerifyEmail } from "./p
 import { PricingPublic } from "./pages/Pricing";
 import { AppShell } from "./components/AppShell";
 import { ChatPage } from "./pages/app/Chat";
+import { SecurityLocked } from "./pages/app/SecurityLocked";
 import { InviteAccept } from "./pages/Invite";
 import { SocialBar } from "./components/Ads";
 import { CommunityPrompt } from "./components/Community";
@@ -40,6 +41,12 @@ function RequireAuth({ children, admin }: { children: ReactNode; admin?: boolean
   return <>{children}</>;
 }
 
+function SecurityRoute() {
+  const { user, plan } = useSession();
+  const allowed = user?.role === "admin" || Boolean(plan?.securityAssistant);
+  return allowed ? <ChatPage security /> : <SecurityLocked />;
+}
+
 export function App() {
   const { ready } = useSession();
   if (!ready) return <Spinner />;
@@ -68,6 +75,8 @@ export function App() {
         >
           <Route index element={<ChatPage />} />
           <Route path="c/:id" element={<ChatPage />} />
+          <Route path="security" element={<SecurityRoute />} />
+          <Route path="security/c/:id" element={<SecurityRoute />} />
           <Route path="projects" element={<Projects />} />
           <Route path="projects/:id" element={<Workspace />} />
           <Route path="billing" element={<Billing />} />
