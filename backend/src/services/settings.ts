@@ -56,7 +56,7 @@ export function envAiSettings(): AiSettings {
   const e = env();
   const pc = providerConfig();
 
-  const mode: AiMode = (e.AI_MODE ?? "standard") === "redteam" ? "redteam" : "standard";
+  const mode: AiMode = (e.AI_MODEL ?? "standard") === "redteam" ? "redteam" : "standard";
   const isRedTeam = mode === "redteam";
 
   // Prepend the override when in red-team mode so it comes FIRST in the
