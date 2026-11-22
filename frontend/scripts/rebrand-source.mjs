@@ -3,15 +3,19 @@ import path from "node:path";
 
 const root = path.resolve(".");
 const textExtensions = new Set([".html", ".ts", ".tsx", ".js", ".jsx", ".css", ".json", ".svg", ".txt", ".xml"]);
+const logoUrl = "https://files.catbox.moe/rgvxwj.png";
 const replacements = [
-  [/Inconnu Boy Sensei/gi, "Lycifer"],
+  [/Inconnu Boy Sensei/gi, "Gathara"],
+  [/\bLycifer\b/gi, "Gathara"],
   [/OBSYDIA\s*AI/gi, "Alurb AI"],
   [/\bOBSYDIA\b/gi, "Alurb"],
   [/obsydia · project builder/gi, "Alurb · project builder"],
   [/OBSYDIA_API_KEY/g, "ALURB_API_KEY"],
-  [/\/obsydia-avatar\.png/g, "/alurb-mark.svg"],
-  [/\/favicon\.png/g, "/alurb-mark.svg"],
-  [/\/apple-touch-icon\.png/g, "/alurb-mark.svg"]
+  [/\/obsydia-avatar\.png/g, logoUrl],
+  [/\/obsydia-hero\.jpg/g, logoUrl],
+  [/\/favicon\.png/g, logoUrl],
+  [/\/apple-touch-icon\.png/g, logoUrl],
+  [/\/icon-192\.png/g, logoUrl]
 ];
 
 async function walk(directory) {
@@ -33,7 +37,7 @@ await walk(root);
 const sessionFile = path.join(root, "src/lib/session.tsx");
 const session = await readFile(sessionFile, "utf8");
 const marker = "        setConfig(c);";
-if (session.includes(marker) && !session.includes('c.app.name = "Alurb AI"')) {
-  const normalized = session.replace(marker, `        c.app = { ...c.app, name: "Alurb AI", creator: "Lycifer", email: "michalmugo@gmail.com" };\n        c.ai = { ...c.ai, displayName: "Alurb", welcomeMessage: "Welcome to Alurb AI. What would you like to create today?", welcomeMessageFr: "Bienvenue sur Alurb AI. Que souhaitez-vous créer aujourd'hui ?" };\n${marker}`);
+if (session.includes(marker) && !session.includes('creator: "Gathara"')) {
+  const normalized = session.replace(marker, `        c.app = { ...c.app, creator: "Gathara" };\n${marker}`);
   await writeFile(sessionFile, normalized);
 }
