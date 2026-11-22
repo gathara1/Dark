@@ -6,6 +6,7 @@ const conversationSchema = new Schema(
     title: { type: String, default: "New conversation", maxlength: 200 },
     projectId: { type: Schema.Types.ObjectId, ref: "Project", default: null },
     model: { type: String, default: null },
+    mode: { type: String, enum: ["chat", "security"], default: "chat" },
     lastMessageAt: { type: Date, default: Date.now },
     messageCount: { type: Number, default: 0 },
     archived: { type: Boolean, default: false }
