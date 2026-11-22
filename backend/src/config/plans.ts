@@ -12,6 +12,7 @@ export interface PlanDefinition {
   voiceInput: boolean;
   pinning: boolean;
   advancedProjects: boolean;
+  securityAssistant: boolean;
   priority: boolean;
   promoEligible: boolean;
   teams: boolean;
@@ -37,6 +38,7 @@ export function basePlans(): Record<PlanId, PlanDefinition> {
       voiceInput: false,
       pinning: true,
       advancedProjects: false,
+      securityAssistant: false,
       priority: false,
       promoEligible: false,
       teams: false,
@@ -54,6 +56,7 @@ export function basePlans(): Record<PlanId, PlanDefinition> {
       voiceInput: true,
       pinning: true,
       advancedProjects: true,
+      securityAssistant: false,
       priority: true,
       promoEligible: true,
       teams: false,
@@ -71,6 +74,7 @@ export function basePlans(): Record<PlanId, PlanDefinition> {
       voiceInput: true,
       pinning: true,
       advancedProjects: true,
+      securityAssistant: true,
       priority: true,
       promoEligible: true,
       teams: true,
@@ -88,6 +92,7 @@ export function basePlans(): Record<PlanId, PlanDefinition> {
       voiceInput: true,
       pinning: true,
       advancedProjects: true,
+      securityAssistant: true,
       priority: true,
       promoEligible: true,
       teams: true,
