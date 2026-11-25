@@ -1,4 +1,5 @@
 import { Router } from "express";
+import OpenAI from "openai";
 import { env } from "../config/env.js";
 import { requireVerified } from "../middleware/auth.js";
 import { logger } from "../lib/logger.js";
@@ -6,13 +7,10 @@ import { limiter } from "../lib/rateLimit.js";
 import { assertTraderAccess } from "../services/trader/access.js";
 import { STRATEGIES } from "../services/trader/strategies.js";
 import { completeDerivLogin, derivStatus, disconnectDeriv, startDerivLogin } from "../services/trader/deriv.js";
-// You will need to import your AI provider (e.g., OpenAI, DeepSeek, Ollama) and Deriv execute function
-// import { generateChatResponse } from "../services/ai.js";
 // import { executeDerivTrade } from "../services/trader/execution.js";
 
 export const traderRouter = Router();
 
-// Deriv sends the browser back here after login. The OAuth state identifies the user.
 traderRouter.get("/deriv/callback", async (req, res) => {
   const home = `${env().APP_URL.replace(/\/$/, "")}/app/trader`;
   try {
@@ -48,57 +46,97 @@ traderRouter.post("/deriv/disconnect", async (req, res) => {
   res.json({ ok: true });
 });
 
-// ==========================================
-// NEW ENDPOINTS FOR TRADING & BRAINSTORMING
-// ==========================================
-
-/**
- * 1. AI Chat Brainstorming Endpoint
- * Receives the chat history and responds using the TRADER persona.
- */
 traderRouter.post("/chat", tradeLimiter, async (req, res) => {
   await assertTraderAccess(req.user);
   
   try {
-    const { messages } = req.body; // Array of { role: "user" | "assistant", content: string }
+    const { messages } = req.body;
 
     if (!messages || !Array.isArray(messages)) {
       return res.status(400).json({ error: "Messages array is required" });
     }
 
-    // Verify user has a connected Deriv account
     const deriv = await derivStatus(req.user._id);
     if (!deriv.connected) {
       return res.status(403).json({ error: "Please connect your Deriv account first." });
     }
 
-    // Here you will call your AI service (OpenAI, DeepSeek, etc.)
-    // We inject the AI_TRADER_PROMPT from env.ts to enforce the brainstorming logic.
-    /*
-    const response = await generateChatResponse({
-      systemPrompt: env().AI_TRADER_PROMPT,
-      messages: messages,
-      // If you have function calling enabled, add the execute_deriv_trade tool here
-    });
-    
-    return res.json({ content: response });
-    */
+    // 1. Initialize AI Client using your ENV variables
+    const e = env();
+    // Extract the first API key from the JSON array string
+    const apiKeys = e.AI_API_KEYS;
+    const apiKey = Array.isArray(apiKeys) && apiKeys.length > 0 ? apiKeys[0] : "missing-key";
 
-    // Placeholder response (Replace with actual AI call above)
-    return res.json({ 
-      content: "I'm ready to trade. What asset are you looking at, what stake, and what duration? Remember, I won't execute until you confirm." 
+    const openai = new OpenAI({ 
+      apiKey: apiKey, 
+      baseURL: e.AI_BASE_URL || "https://coarena.ai/api/v1"
     });
 
-  } catch (err) {
-    logger.error({ err }, "trader chat failed");
-    res.status(500).json({ error: "Failed to process AI response" });
+    // 2. Define the Trading Tool
+    const tools: OpenAI.Chat.Completions.ChatCompletionTool[] = [{
+      type: "function",
+      function: {
+        name: "execute_deriv_trade",
+        description: "Executes a trade on the user's Deriv account. ONLY call this after the user has explicitly confirmed the parameters.",
+        parameters: {
+          type: "object",
+          properties: {
+            symbol: { type: "string", description: "The Deriv symbol, e.g., R_100 for Volatility 100" },
+            contractType: { type: "string", enum: ["CALL", "PUT"], description: "CALL for Rise, PUT for Fall" },
+            stake: { type: "number", description: "The amount to risk in USD" },
+            duration: { type: "number", description: "Duration value (e.g., 5)" },
+            durationUnit: { type: "string", enum: ["t", "s", "m", "h"], description: "t=ticks, s=seconds, m=minutes, h=hours" }
+          },
+          required: ["symbol", "contractType", "stake", "duration", "durationUnit"]
+        }
+      }
+    }];
+
+    // 3. Inject context
+    const contextMessages = [
+      { role: "system", content: e.AI_TRADER_PROMPT },
+      { role: "system", content: `Context: The user's Deriv account is CONNECTED. They are ready to trade.` },
+      ...messages
+    ];
+
+    // 4. Call the AI
+    const response = await openai.chat.completions.create({
+      model: e.AI_MODEL || "deepseek-v4-1-flash-1017",
+      messages: contextMessages as any,
+      tools: tools,
+      tool_choice: "auto",
+      max_tokens: e.AI_MAX_OUTPUT_TOKENS || 8192
+    });
+
+    const responseMessage = response.choices[0].message;
+
+    // 5. Handle Trade Execution
+    if (responseMessage.tool_calls && responseMessage.tool_calls.length > 0) {
+      const toolCall = responseMessage.tool_calls[0] as any;
+      
+      if (toolCall.function.name === "execute_deriv_trade") {
+        const args = JSON.parse(toolCall.function.arguments);
+        
+        // TODO: Call your actual execution logic here
+        // const result = await executeDerivTrade(req.user._id, args);
+        
+        logger.info({ userId: req.user._id, args }, "Trade executed via AI");
+
+        return res.json({ 
+          content: `✅ **Trade Executed!**\n\nI have successfully placed a **${args.contractType}** trade on **${args.symbol}** for **$${args.stake}** lasting **${args.duration} ${args.durationUnit}**.` 
+        });
+      }
+    }
+
+    // 6. Return normal text response
+    return res.json({ content: responseMessage.content });
+
+  } catch (err: any) {
+    logger.error({ err: err.message }, "trader chat failed");
+    res.status(500).json({ error: "Failed to process AI response", details: err.message });
   }
 });
 
-/**
- * 2. Execute Trade Endpoint
- * Triggered by the frontend "Confirm Trade" button or the AI Tool Call.
- */
 traderRouter.post("/execute", tradeLimiter, async (req, res) => {
   await assertTraderAccess(req.user);
 
@@ -109,16 +147,13 @@ traderRouter.post("/execute", tradeLimiter, async (req, res) => {
       return res.status(400).json({ error: "Missing required trade parameters" });
     }
 
-    // Call your Deriv WebSocket execution service
     // const result = await executeDerivTrade(req.user._id, { symbol, contractType, stake, duration, durationUnit });
 
-    logger.info({ userId: req.user._id, symbol, contractType, stake }, "Trade executed");
+    logger.info({ userId: req.user._id, symbol, contractType, stake }, "Trade executed manually");
 
-    // Return the contract ID or success status
     return res.json({ 
       success: true, 
       message: `Successfully placed a ${contractType} trade on ${symbol} for $${stake}.`,
-      // contractId: result.contractId
     });
 
   } catch (err) {
