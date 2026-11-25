@@ -76,7 +76,7 @@ export function SiteFooter() {
           </div>
         </div>
         <div className="footer-bottom">
-          <span>© {new Date().getFullYear()} OBSYDIA AI. {t("landing.footerRights")}</span>
+          <span>© {new Date().getFullYear()} Alurb AI. {t("landing.footerRights")}</span>
           <span>{t("landing.footerCreated")}</span>
         </div>
       </div>

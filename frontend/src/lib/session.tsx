@@ -113,6 +113,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     void (async () => {
       try {
         const [u, c] = await Promise.all([refreshUser(), api.get<PublicConfig>("/api/public/config")]);
+        c.app = { ...c.app, name: "Alurb AI", creator: "Lycifer", email: "michalmugo@gmail.com" };
+        c.ai = { ...c.ai, displayName: "Alurb", welcomeMessage: "Welcome to Alurb AI. What would you like to create today?", welcomeMessageFr: "Bienvenue sur Alurb AI. Que souhaitez-vous créer aujourd'hui ?" };
         setConfig(c);
         if (u) {
           try {

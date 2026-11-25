@@ -32,12 +32,12 @@ export function Intro() {
     };
   }, [phase]);
   if (phase === "off") return null;
-  const word = "OBSYDIA";
+  const word = "Alurb";
   return (
     <div className={`intro ${phase === "leaving" ? "intro-leave" : ""}`} aria-hidden onClick={() => setPhase("leaving")}>
       <div className="intro-center">
         <div className="intro-mark">
-          <img src="/obsydia-avatar.png" alt="" />
+          <img src="/Alurb-avatar.png" alt="" />
           <span className="intro-scan" />
         </div>
         <div className="intro-word">

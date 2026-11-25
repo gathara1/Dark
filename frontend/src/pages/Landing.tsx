@@ -54,7 +54,7 @@ export function Landing() {
           </div>
           <div className="hero-art" style={d(0.2)}>
             <span className="sweep" />
-            <img src="/obsydia-hero.jpg" alt="OBSYDIA AI" />
+            <img src="/Alurb-hero.jpg" alt="Alurb AI" />
             <span className="hero-tag">THINK · CREATE · BUILD · DEPLOY</span>
           </div>
         </div>
@@ -74,12 +74,12 @@ export function Landing() {
       <section className="section">
         <div className="container split" data-reveal>
           <div>
-            <span className="eyebrow">OBSYDIA AI</span>
+            <span className="eyebrow">Alurb AI</span>
             <h2 style={{ fontSize: "clamp(28px,3.6vw,42px)", letterSpacing: "-0.03em", lineHeight: 1.1, margin: "12px 0 16px" }}>{t("landing.introTitle")}</h2>
             <p className="muted" style={{ fontSize: 16.5, margin: 0 }}>{t("landing.introBody")}</p>
           </div>
           <div className="terminal" aria-hidden>
-            <div className="terminal-head"><i /><i /><i /><span>obsydia · project builder</span></div>
+            <div className="terminal-head"><i /><i /><i /><span>Alurb · project builder</span></div>
             <pre>
 <span className="c"># {locale === "fr" ? "demande" : "request"}</span>{"\n"}
 <span className="s">"Build a SaaS landing page with pricing and auth"</span>{"\n\n"}
@@ -149,11 +149,11 @@ export function Landing() {
             <div className="terminal-head"><i /><i /><i /><span>curl</span></div>
             <pre>
 {`curl ${host}/api/v1/chat \\
-  -H "Authorization: Bearer $OBSYDIA_API_KEY" \\
+  -H "Authorization: Bearer $ALURB_API_KEY" \\
   -H "Content-Type: application/json" \\
   -d '{
     "messages": [
-      {"role": "user", "content": "Hello OBSYDIA"}
+      {"role": "user", "content": "Hello Alurb"}
     ],
     "stream": false
   }'`}

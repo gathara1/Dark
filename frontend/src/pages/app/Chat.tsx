@@ -163,7 +163,7 @@ function MessageView({
   const streaming = m.status === "streaming";
   return (
     <div className="msg">
-      <img className="msg-ai-avatar mark" src="/obsydia-avatar.png" alt="" />
+      <img className="msg-ai-avatar mark" src="/Alurb-avatar.png" alt="" />
       <div className="msg-body">
         {streaming && !m.content ? (
           <div className="typing" aria-label={t("chat.thinking")}><i /><i /><i /></div>
@@ -498,7 +498,7 @@ export function ChatPage({ security: securityOnly = false, trader: traderOnly = 
   const welcomeTitle = (locale === "fr" ? config?.ai.welcomeMessageFr : config?.ai.welcomeMessage) || config?.ai.welcomeMessage;
   const welcomeSub = config?.ai.welcomeSubtitle?.[locale] ?? t("brand.tagline");
   const models = config?.ai.models || [];
-  const placeholder = build ? t("chat.placeholderBuild") : trader ? t("trader.placeholder") : security ? t("sec.placeholder") : t("chat.placeholder", { name: config?.ai.displayName || "OBSYDIA" });
+  const placeholder = build ? t("chat.placeholderBuild") : trader ? t("trader.placeholder") : security ? t("sec.placeholder") : t("chat.placeholder", { name: config?.ai.displayName || "Alurb" });
   const secSuggestions = [t("sec.suggest1"), t("sec.suggest2"), t("sec.suggest3"), t("sec.suggest4")].map((text, i) => ({ icon: [ShieldCheck, Bug, Code2, AlertTriangle][i]!, text, build: false }));
   const traderSuggestions = [t("trader.suggest1"), t("trader.suggest2"), t("trader.suggest3"), t("trader.suggest4")].map((text, i) => ({ icon: [Sparkles, Layers, ShieldCheck, AlertTriangle][i]!, text, build: false }));
   const shownSuggestions = trader ? traderSuggestions : security ? secSuggestions : suggestions;
@@ -549,7 +549,7 @@ export function ChatPage({ security: securityOnly = false, trader: traderOnly = 
               .filter((p) => !messages.some((m) => m.role === "assistant" && m.projectId === p.id))
               .map((p) => (
                 <div className="msg" key={p.id}>
-                  <img className="msg-ai-avatar mark" src="/obsydia-avatar.png" alt="" />
+                  <img className="msg-ai-avatar mark" src="/Alurb-avatar.png" alt="" />
                   <div className="msg-body">
                     <ProjectCard initial={p} onUpdate={() => id && load(id)} />
                   </div>

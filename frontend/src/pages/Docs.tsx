@@ -86,10 +86,10 @@ export function Docs() {
         </nav>
         <article className="docs-body">
           <span className="eyebrow">{tr({ en: "Developer documentation", fr: "Documentation développeur" })}</span>
-          <h1 style={{ marginTop: 12 }}>{tr({ en: "Integrate the OBSYDIA AI API", fr: "Intégrer l'API OBSYDIA AI" })}</h1>
+          <h1 style={{ marginTop: 12 }}>{tr({ en: "Integrate the Alurb AI API", fr: "Intégrer l'API Alurb AI" })}</h1>
           <p>{tr({
-            en: "The OBSYDIA AI API gives your applications access to the same assistant that powers the OBSYDIA workspace: conversational answers, code generation and file understanding, with streaming and per-key usage analytics.",
-            fr: "L'API OBSYDIA AI donne à vos applications accès au même assistant que l'espace OBSYDIA : réponses conversationnelles, génération de code et compréhension de fichiers, avec streaming et statistiques par clé."
+            en: "The Alurb AI API gives your applications access to the same assistant that powers the Alurb workspace: conversational answers, code generation and file understanding, with streaming and per-key usage analytics.",
+            fr: "L'API Alurb AI donne à vos applications accès au même assistant que l'espace Alurb : réponses conversationnelles, génération de code et compréhension de fichiers, avec streaming et statistiques par clé."
           })}</p>
 
           <h2 id="overview">{tr(nav[0]![1])}</h2>
@@ -129,10 +129,10 @@ export function Docs() {
           <h2 id="quickstart">{tr(nav[2]![1])}</h2>
           <Code
             samples={{
-              cURL: `export OBSYDIA_API_KEY="obs_live_..."
+              cURL: `export ALURB_API_KEY="obs_live_..."
 
 curl ${base}/chat \\
-  -H "Authorization: Bearer $OBSYDIA_API_KEY" \\
+  -H "Authorization: Bearer $ALURB_API_KEY" \\
   -H "Content-Type: application/json" \\
   -d '{
     "messages": [
@@ -143,7 +143,7 @@ curl ${base}/chat \\
               "Node.js": `const res = await fetch("${base}/chat", {
   method: "POST",
   headers: {
-    Authorization: \`Bearer \${process.env.OBSYDIA_API_KEY}\`,
+    Authorization: \`Bearer \${process.env.ALURB_API_KEY}\`,
     "Content-Type": "application/json"
   },
   body: JSON.stringify({
@@ -159,7 +159,7 @@ console.log("tokens:", data.usage.total_tokens);`,
 
 r = requests.post(
     "${base}/chat",
-    headers={"Authorization": f"Bearer {os.environ['OBSYDIA_API_KEY']}"},
+    headers={"Authorization": f"Bearer {os.environ['ALURB_API_KEY']}"},
     json={"messages": [{"role": "user", "content": "Bonjour ! Présente-toi."}]},
     timeout=120,
 )
@@ -171,7 +171,7 @@ curl_setopt_array($ch, [
   CURLOPT_POST => true,
   CURLOPT_RETURNTRANSFER => true,
   CURLOPT_HTTPHEADER => [
-    "Authorization: Bearer " . getenv("OBSYDIA_API_KEY"),
+    "Authorization: Bearer " . getenv("ALURB_API_KEY"),
     "Content-Type: application/json",
   ],
   CURLOPT_POSTFIELDS => json_encode([
@@ -198,8 +198,8 @@ echo $data["choices"][0]["message"]["content"];`
             ]}
           />
           <p>{tr({
-            en: "Your system messages are added as developer instructions on top of the OBSYDIA system prompt; the assistant's identity cannot be overridden.",
-            fr: "Vos messages system sont ajoutés comme instructions développeur en plus du prompt système OBSYDIA ; l'identité de l'assistant ne peut pas être remplacée."
+            en: "Your system messages are added as developer instructions on top of the Alurb system prompt; the assistant's identity cannot be overridden.",
+            fr: "Vos messages system sont ajoutés comme instructions développeur en plus du prompt système Alurb ; l'identité de l'assistant ne peut pas être remplacée."
           })}</p>
           <h3>{tr({ en: "Image input", fr: "Entrée image" })}</h3>
           <p>{tr({
@@ -232,7 +232,7 @@ echo $data["choices"][0]["message"]["content"];`
     "total_tokens": 598,
     "estimated": false
   },
-  "obsydia": { "remaining_tokens": 59402 }
+  "Alurb": { "remaining_tokens": 59402 }
 }` }} />
 
           <h2 id="streaming">{tr(nav[4]![1])}</h2>
@@ -248,7 +248,7 @@ data: {"id":"chatcmpl_obs_...","object":"chat.completion.chunk","choices":[{"ind
 data: [DONE]`,
             "Node.js": `const res = await fetch("${base}/chat", {
   method: "POST",
-  headers: { Authorization: \`Bearer \${process.env.OBSYDIA_API_KEY}\`, "Content-Type": "application/json" },
+  headers: { Authorization: \`Bearer \${process.env.ALURB_API_KEY}\`, "Content-Type": "application/json" },
   body: JSON.stringify({ stream: true, messages: [{ role: "user", content: "Tell me a story" }] })
 });
 const reader = res.body.getReader();
@@ -273,7 +273,7 @@ for (;;) {
 
 with requests.post(
     "${base}/chat",
-    headers={"Authorization": f"Bearer {os.environ['OBSYDIA_API_KEY']}"},
+    headers={"Authorization": f"Bearer {os.environ['ALURB_API_KEY']}"},
     json={"stream": True, "messages": [{"role": "user", "content": "Tell me a story"}]},
     stream=True,
 ) as r:
@@ -296,7 +296,7 @@ with requests.post(
             "Node.js": `import OpenAI from "openai";
 
 const client = new OpenAI({
-  apiKey: process.env.OBSYDIA_API_KEY,
+  apiKey: process.env.ALURB_API_KEY,
   baseURL: "${base}"
 });
 
@@ -308,7 +308,7 @@ const stream = await client.chat.completions.create({
 for await (const chunk of stream) process.stdout.write(chunk.choices[0]?.delta?.content || "");`,
             Python: `from openai import OpenAI
 
-client = OpenAI(api_key=os.environ["OBSYDIA_API_KEY"], base_url="${base}")
+client = OpenAI(api_key=os.environ["ALURB_API_KEY"], base_url="${base}")
 resp = client.chat.completions.create(
     model="${model}",
     messages=[{"role": "user", "content": "Summarize the SOLID principles"}],
@@ -324,13 +324,13 @@ print(resp.choices[0].message.content)`
           })}</p>
           <Code samples={{
             cURL: `curl ${base}/files \\
-  -H "Authorization: Bearer $OBSYDIA_API_KEY" \\
+  -H "Authorization: Bearer $ALURB_API_KEY" \\
   -F "file=@./report.pdf"
 
 # → { "object": "file", "id": "665f...", "kind": "document", "name": "report.pdf", "size": 48213, ... }
 
 curl ${base}/chat \\
-  -H "Authorization: Bearer $OBSYDIA_API_KEY" \\
+  -H "Authorization: Bearer $ALURB_API_KEY" \\
   -H "Content-Type: application/json" \\
   -d '{ "file_ids": ["665f..."], "messages": [{ "role": "user", "content": "Summarize this report" }] }'`
           }} />

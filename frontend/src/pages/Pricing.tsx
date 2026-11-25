@@ -145,7 +145,7 @@ export function PlanGrid({ inApp }: { inApp?: boolean }) {
                 ))}
               </ul>
               {p.id === "custom" ? (
-                <a className="btn block" href={`mailto:${config.app.email}?subject=OBSYDIA%20AI%20Custom%20plan`}>{t("pricing.contact")}</a>
+                <a className="btn block" href={`mailto:${config.app.email}?subject=Alurb%20AI%20Custom%20plan`}>{t("pricing.contact")}</a>
               ) : current ? (
                 <button className="btn block" disabled>{t("pricing.current")}</button>
               ) : p.id === "free" ? (

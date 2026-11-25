@@ -81,12 +81,12 @@ export function CommunityPrompt() {
       </button>
       <div className="community-head">
         <div className="community-avatar">
-          <img src="/obsydia-avatar.png" alt="" />
+          <img src="/Alurb-avatar.png" alt="" />
           <span className="community-wa"><WhatsAppIcon size={12} /></span>
         </div>
         <div style={{ minWidth: 0 }}>
           <div className="community-title">{t("community.title")}</div>
-          <div className="community-sub">WhatsApp · OBSYDIA AI</div>
+          <div className="community-sub">WhatsApp · Alurb AI</div>
         </div>
       </div>
       <p className="community-body">{t("community.body")}</p>

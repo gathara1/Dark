@@ -13,7 +13,7 @@ function AuthLayout({ children }: { children: ReactNode }) {
   return (
     <div className="auth">
       <div className="auth-side">
-        <img className="bg" src="/obsydia-hero.jpg" alt="" />
+        <img className="bg" src="/Alurb-hero.jpg" alt="" />
         <Logo />
         <div>
           <div className="auth-quote">{t("landing.sub")}</div>
