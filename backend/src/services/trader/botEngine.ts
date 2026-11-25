@@ -3,12 +3,12 @@ import { logger } from "../../lib/logger.js";
 
 export async function startDerivBot(userId: string, token: string, config: any) {
   // 1. Connect to Deriv
-  const ws = new WebSocket(`wss://ws.derivws.com/websockets/v3?app_id=${process.env.DERIV_APP_ID}`);
+  const ws = new WebSocket(`wss://ws.derivws.com/websockets/v3?app_id=${process.env.DERIV_APP_ID || 1089}`);
   
   let currentStake = Number(config.stake);
   let consecutiveLosses = 0;
   let totalProfit = 0;
-  const entryDigit = Number(config.entry_digit); // Ensure it's a number
+  const entryDigit = Number(config.entry_digit);
   const martingaleFactor = Number(config.martingale_factor);
 
   ws.on('open', () => {
@@ -16,11 +16,17 @@ export async function startDerivBot(userId: string, token: string, config: any) 
     ws.send(JSON.stringify({ authorize: token }));
   });
 
-  // FIX: Added the RawData type here
+  // 3. Handle incoming messages
   ws.on('message', (data: RawData) => {
-    const response = JSON.parse(data.toString());
+    let response: any;
+    try {
+      response = JSON.parse(data.toString());
+    } catch (err) {
+      logger.error("Failed to parse WebSocket message", err);
+      return;
+    }
 
-    // 3. Handle Authorization
+    // Handle Authorization
     if (response.msg_type === 'authorize') {
       if (response.error) {
         logger.error(`Deriv Auth Error: ${response.error.message}`);
@@ -28,29 +34,26 @@ export async function startDerivBot(userId: string, token: string, config: any) 
         return;
       }
       logger.info(`Bot started for user ${userId}. Balance: ${response.authorize.balance}`);
-      // Start watching ticks
       ws.send(JSON.stringify({ ticks: config.market, subscribe: 1 }));
     }
 
-    // 4. Analyze Ticks (The Entry Logic)
+    // Analyze Ticks (The Entry Logic)
     if (response.msg_type === 'tick') {
       const lastDigit = parseInt(response.tick.quote.toString().slice(-1));
       
-      // If the last digit matches the entry digit (e.g., 9)
       if (lastDigit === entryDigit) {
-        // Stop watching ticks and buy
         ws.send(JSON.stringify({ forget_all: 'ticks' }));
         
-        // 5. Place the Trade
+        // Place the Trade
         ws.send(JSON.stringify({
           buy: 1,
-          price: currentStake * 10, // Max payout limit
+          price: currentStake * 10,
           parameters: {
             amount: currentStake,
             basis: "stake",
-            contract_type: "DIGITMATCH", // Matches the selected digit
+            contract_type: "DIGITMATCH",
             currency: "USD",
-            duration: 1, // 1 tick
+            duration: 1,
             duration_unit: "t",
             underlying_symbol: config.market,
             barrier: entryDigit.toString()
@@ -59,17 +62,15 @@ export async function startDerivBot(userId: string, token: string, config: any) 
       }
     }
 
-    // 6. Handle Trade Results & Martingale
+    // Handle Trade Results & Martingale
     if (response.msg_type === 'buy') {
       if (response.error) {
          logger.error(`Trade Error: ${response.error.message}`);
-         // If trade fails, resume watching ticks
          ws.send(JSON.stringify({ ticks: config.market, subscribe: 1 }));
          return;
       }
       const contractId = response.buy.contract_id;
       logger.info(`Trade placed. Contract ID: ${contractId}`);
-      // Subscribe to the contract to see if it wins or loses
       ws.send(JSON.stringify({ proposal_open_contract: 1, contract_id: contractId, subscribe: 1 }));
     }
 
@@ -78,12 +79,10 @@ export async function startDerivBot(userId: string, token: string, config: any) 
       totalProfit += profit;
 
       if (profit < 0) {
-        // LOSS: Apply Martingale
         consecutiveLosses++;
         currentStake = currentStake * martingaleFactor;
         logger.info(`Loss! Martingale Step ${consecutiveLosses}. New Stake: ${currentStake}`);
       } else {
-        // WIN: Reset Martingale
         consecutiveLosses = 0;
         currentStake = Number(config.stake);
         logger.info(`Win! Profit: ${profit}. Stake reset to ${currentStake}`);
@@ -97,13 +96,13 @@ export async function startDerivBot(userId: string, token: string, config: any) 
         logger.info(`Stop Loss hit! Stopping bot.`);
         ws.close();
       } else {
-        // Continue watching ticks for the next entry
         ws.send(JSON.stringify({ ticks: config.market, subscribe: 1 }));
       }
     }
   });
 
-  ws.on('error', (error) => {
+  // FIX: Explicitly type `error` as `Error` to satisfy TypeScript strict mode
+  ws.on('error', (error: Error) => {
     logger.error(`WebSocket Error: ${error.message}`);
   });
 }
