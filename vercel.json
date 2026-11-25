@@ -7,7 +7,10 @@
     {
       "source": "/preview/:path*",
       "destination": "https://dark-2ira.onrender.com/preview/:path*"
+    },
+    {
+      "source": "/((?!api|preview).*)",
+      "destination": "/index.html"
     }
   ]
 }
-
