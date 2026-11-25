@@ -7,7 +7,7 @@ import { Login, Register, ForgotPassword, ResetPassword, VerifyEmail } from "./p
 import { PricingPublic } from "./pages/Pricing";
 import { AppShell } from "./components/AppShell";
 import { ChatPage } from "./pages/app/Chat";
-import { SecurityLocked } from "./pages/app/SecurityLocked";
+import { TraderLocked } from "./pages/app/TraderLocked";
 import { InviteAccept } from "./pages/Invite";
 import { SocialBar } from "./components/Ads";
 import { CommunityPrompt } from "./components/Community";
@@ -41,10 +41,10 @@ function RequireAuth({ children, admin }: { children: ReactNode; admin?: boolean
   return <>{children}</>;
 }
 
-function SecurityRoute() {
+function TraderRoute() {
   const { user, plan } = useSession();
-  const allowed = user?.role === "admin" || Boolean(plan?.securityAssistant);
-  return allowed ? <ChatPage security /> : <SecurityLocked />;
+  const allowed = user?.role === "admin" || Boolean(plan?.traderAssistant);
+  return allowed ? <ChatPage trader /> : <TraderLocked />;
 }
 
 export function App() {
@@ -75,8 +75,8 @@ export function App() {
         >
           <Route index element={<ChatPage />} />
           <Route path="c/:id" element={<ChatPage />} />
-          <Route path="security" element={<SecurityRoute />} />
-          <Route path="security/c/:id" element={<SecurityRoute />} />
+          <Route path="trader" element={<TraderRoute />} />
+          <Route path="trader/c/:id" element={<TraderRoute />} />
           <Route path="projects" element={<Projects />} />
           <Route path="projects/:id" element={<Workspace />} />
           <Route path="billing" element={<Billing />} />
