@@ -13,6 +13,7 @@ export interface PlanDefinition {
   pinning: boolean;
   advancedProjects: boolean;
   securityAssistant: boolean;
+  traderAssistant: boolean;
   priority: boolean;
   promoEligible: boolean;
   teams: boolean;
@@ -39,6 +40,7 @@ export function basePlans(): Record<PlanId, PlanDefinition> {
       pinning: true,
       advancedProjects: false,
       securityAssistant: false,
+      traderAssistant: false,
       priority: false,
       promoEligible: false,
       teams: false,
@@ -57,6 +59,7 @@ export function basePlans(): Record<PlanId, PlanDefinition> {
       pinning: true,
       advancedProjects: true,
       securityAssistant: false,
+      traderAssistant: false,
       priority: true,
       promoEligible: true,
       teams: false,
@@ -75,6 +78,7 @@ export function basePlans(): Record<PlanId, PlanDefinition> {
       pinning: true,
       advancedProjects: true,
       securityAssistant: true,
+      traderAssistant: true,
       priority: true,
       promoEligible: true,
       teams: true,
@@ -93,6 +97,7 @@ export function basePlans(): Record<PlanId, PlanDefinition> {
       pinning: true,
       advancedProjects: true,
       securityAssistant: true,
+      traderAssistant: true,
       priority: true,
       promoEligible: true,
       teams: true,
