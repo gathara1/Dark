@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Link, NavLink, Outlet, useLocation, useNavigate, useParams } from "react-router-dom";
 import {
   PanelLeftClose, PanelLeft, SquarePen, Search, FolderKanban, KeyRound, CreditCard, Settings as SettingsIcon, Gift, Users,
-  ShieldCheck, ShieldAlert, Lock, LogOut, MoreHorizontal, Pin, PinOff, Pencil, Trash2, Sparkles, Menu
+  ShieldCheck, TrendingUp, Lock, LogOut, MoreHorizontal, Pin, PinOff, Pencil, Trash2, Sparkles, Menu
 } from "lucide-react";
 import { Logo } from "./Logo";
 import { LanguageSwitch } from "./LanguageSwitch";
@@ -119,13 +119,13 @@ function Sidebar({ onCollapse, onNavigate }: { onCollapse: () => void; onNavigat
   const { user, balance, logout, plan } = useSession();
   const { pinned, recent, loading } = useConversations();
   const { id } = useParams();
-  const securityLocked = !(user?.role === "admin" || plan?.securityAssistant);
+  const traderLocked = !(user?.role === "admin" || plan?.traderAssistant);
   const navigate = useNavigate();
   const [search, setSearch] = useState(false);
   const pinnedIds = new Set(pinned.map((p) => p.id));
   const pct = balance ? Math.min(100, (balance.remaining / Math.max(1, balance.total)) * 100) : 0;
   const nav = [
-    { to: "/app/security", icon: ShieldAlert, label: t("nav.security"), locked: securityLocked },
+    { to: "/app/trader", icon: TrendingUp, label: t("nav.trader"), locked: traderLocked },
     { to: "/app/projects", icon: FolderKanban, label: t("nav.projects") },
     { to: "/app/developer", icon: KeyRound, label: t("nav.developer") },
     { to: "/app/billing", icon: CreditCard, label: t("nav.billing") },
