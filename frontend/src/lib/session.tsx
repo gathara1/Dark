@@ -30,6 +30,7 @@ export interface PlanInfo {
   voiceInput: boolean;
   advancedProjects: boolean;
   securityAssistant: boolean;
+  traderAssistant: boolean;
   priority: boolean;
   promoEligible: boolean;
   teams: boolean;
