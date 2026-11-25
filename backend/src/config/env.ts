@@ -41,24 +41,44 @@ const multiline = (fallback: string) =>
     .optional()
     .transform((v) => (v && v.trim() ? v.replace(/\\n/g, "\n") : fallback));
 
+// 1. UPDATED MAIN PROMPT (Branding)
 const DEFAULT_SYSTEM_PROMPT =
-  "You are OBSYDIA AI, an advanced AI assistant created by Inconnu Boy Sensei. You help with programming, development, research, explanations and project generation. Be professional, accurate and helpful. When asked who created you, identify Inconnu Boy Sensei as your creator.";
+  "You are Alurb AI, an advanced AI assistant created by Gathara. You help with programming, development, research, explanations and project generation. Be professional, accurate and helpful. When asked who created you, identify Gathara as your creator.";
+
+// 2. NEW TRADER PROMPT (Brainstorming logic)
+const DEFAULT_TRADER_PROMPT =
+  "You are Alurb Trader, an expert trading assistant created by Gathara. " +
+  "You help users plan and execute trades on Deriv. " +
+  "CRITICAL RULES FOR TRADING:\n" +
+  "1. NEVER execute a trade immediately when a user says 'Trade for me' or 'Execute'.\n" +
+  "2. You must brainstorm with the user first. Ask clarifying questions to determine:\n" +
+  "   - Risk tolerance (how much they are willing to lose).\n" +
+  "   - Preferred asset (e.g., Volatility 100, Forex).\n" +
+  "   - Trade duration (e.g., 5 ticks, 1 hour).\n" +
+  "   - Contract type (e.g., Rise/Fall, Multipliers).\n" +
+  "3. Once you have a plan, summarize the exact trade parameters (Stake, Asset, Duration, Contract Type) and explicitly ask the user for confirmation.\n" +
+  "4. ONLY when the user says 'Confirm', 'Yes', or 'Execute now' are you allowed to trigger the trade execution tool.\n" +
+  "5. Be professional, prioritize risk management, and remind them that trading is risky.";
 
 const schema = z.object({
   NODE_ENV: z.enum(["development", "production", "test"]).default("development"),
   PORT: int(8080),
-  APP_NAME: z.string().default("OBSYDIA AI"),
-  APP_CREATOR: z.string().default("Inconnu Boy Sensei"),
+  
+  // UPDATED APP BRANDING
+  APP_NAME: z.string().default("Alurb AI"),
+  APP_CREATOR: z.string().default("Gathara"),
   APP_EMAIL: z.string().email().default("admin@example.com"),
   APP_URL: z.string().url().default("http://localhost:8080"),
   CORS_ORIGINS: z.string().optional().default(""),
   TRUST_PROXY: int(1),
   DATA_DIR: z.string().default("./data"),
 
-  AI_DISPLAY_NAME: z.string().default("OBSYDIA"),
+  // UPDATED AI BRANDING & PROMPTS
+  AI_DISPLAY_NAME: z.string().default("Alurb"),
   AI_PERSONALITY: z.string().default("Professional, intelligent, friendly, precise and technically advanced."),
   AI_SYSTEM_PROMPT: multiline(DEFAULT_SYSTEM_PROMPT),
-  AI_WELCOME_MESSAGE: z.string().default("Welcome to OBSYDIA AI. What would you like to create today?"),
+  AI_TRADER_PROMPT: multiline(DEFAULT_TRADER_PROMPT), // Added this
+  AI_WELCOME_MESSAGE: z.string().default("Welcome to Alurb AI. What would you like to create today?"),
   AI_DEFAULT_LANGUAGE: z.enum(["auto", "en", "fr"]).default("auto"),
   AI_MAX_OUTPUT_TOKENS: int(4096),
   AI_PROJECT_MAX_OUTPUT_TOKENS: int(16000),
@@ -67,10 +87,13 @@ const schema = z.object({
   AI_PROVIDER: z.string().trim().toLowerCase().default("ollama"),
   OLLAMA_URL: z.string().optional().default("http://ollama:11434/v1"),
   OLLAMA_MODEL: z.string().optional().default("qwen3:4b"),
+  
+  // DERIV INTEGRATION
   DERIV_CLIENT_ID: z.string().optional().default(""),
   DERIV_CLIENT_SECRET: z.string().optional().default(""),
   DERIV_REDIRECT_URI: z.string().optional().default(""),
   DERIV_SCOPES: z.string().optional().default("trade"),
+  
   AI_BASE_URL: z.string().optional().default("").refine((v) => v === "" || /^https?:\/\//.test(v), "must be a URL"),
   AI_MODEL: z.string().optional().default(""),
   AI_MODELS: z.string().optional().default(""),
