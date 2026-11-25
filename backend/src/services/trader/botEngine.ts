@@ -21,8 +21,9 @@ export async function startDerivBot(userId: string, token: string, config: any) 
     let response: any;
     try {
       response = JSON.parse(data.toString());
-    } catch (err) {
-      logger.error("Failed to parse WebSocket message", err);
+    } catch (err: any) {
+      // FIX: Typed the catch block and passed the error as an object to Pino
+      logger.error({ err: err.message || err }, "Failed to parse WebSocket message");
       return;
     }
 
