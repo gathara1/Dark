@@ -39,6 +39,7 @@ publicRouter.get("/config", async (_req, res) => {
       voiceInput: p.voiceInput,
       advancedProjects: p.advancedProjects,
       securityAssistant: p.securityAssistant,
+      traderAssistant: p.traderAssistant,
       priority: p.priority,
       promoEligible: p.promoEligible,
       teams: p.teams,
