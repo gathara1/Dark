@@ -1,0 +1,63 @@
+services:
+  # --- Your app (public web service) ---
+  - type: web
+    name: alurb-ai
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    plan: standard
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: "8080"
+      - key: DATA_DIR
+        value: /data
+      - key: APP_URL
+        sync: false
+      - key: MONGODB_URI
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: SESSION_SECRET
+        generateValue: true
+      - key: ENCRYPTION_KEY
+        generateValue: true
+      - key: AI_PROVIDER
+        value: ollama
+      - key: OLLAMA_URL
+        fromService:
+          type: pserv
+          name: ollama
+          property: hostport
+      - key: OLLAMA_MODEL
+        value: qwen3:4b
+      - key: ADMIN_EMAIL
+        sync: false
+      - key: ADMIN_PASSWORD
+        generateValue: true
+    disk:
+      name: app-data
+      mountPath: /data
+      sizeGB: 1
+
+  # --- Ollama (private service, not internet-facing) ---
+  - type: pserv
+    name: ollama
+    runtime: image
+    image:
+      url: ollama/ollama:latest
+    plan: standard
+    envVars:
+      - key: OLLAMA_KEEP_ALIVE
+        value: 24h
+      - key: OLLAMA_CONTEXT_LENGTH
+        value: "8192"
+      - key: OLLAMA_NUM_PARALLEL
+        value: "2"
+      - key: OLLAMA_MAX_LOADED_MODELS
+        value: "1"
+    disk:
+      name: ollama-models
+      mountPath: /root/.ollama
+      sizeGB: 10
