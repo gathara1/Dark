@@ -34,27 +34,32 @@ const MIME: Record<string, string> = {
 
 function sandboxCsp(origin: string) {
   return [
-  "sandbox allow-scripts allow-forms allow-modals allow-popups allow-pointer-lock",
-  `default-src ${origin} https: data: blob:`,
-  `script-src ${origin} 'unsafe-inline' 'unsafe-eval' https: blob:`,
-  `style-src ${origin} 'unsafe-inline' https:`,
-  `img-src ${origin} https: data: blob:`,
-  `font-src ${origin} https: data:`,
-  "connect-src https: wss:",
-  `frame-ancestors ${new URL(env().APP_URL).origin} ${origin}`,
-  "form-action 'none'",
-  `base-uri ${origin}`
-].join("; ");
+    "sandbox allow-scripts allow-forms allow-modals allow-popups allow-pointer-lock allow-downloads",
+    `default-src ${origin} https: data: blob:`,
+    `script-src ${origin} 'unsafe-inline' 'unsafe-eval' https: blob:`,
+    `style-src ${origin} 'unsafe-inline' https:`,
+    `img-src ${origin} https: data: blob:`,
+    `font-src ${origin} https: data:`,
+    "connect-src https: wss:",
+    `frame-ancestors ${new URL(env().APP_URL).origin} ${origin}`,
+    "form-action 'none'",
+    `base-uri ${origin}`
+  ].join("; ");
 }
 
 previewRouter.get("/:token/*splat", async (req, res) => {
   const data = verifyPayload<{ p: string }>(String(req.params.token), "preview");
   res.setHeader("X-Content-Type-Options", "nosniff");
   res.setHeader("Referrer-Policy", "no-referrer");
+  res.setHeader("X-Robots-Tag", "noindex, nofollow");
   res.setHeader("Cross-Origin-Resource-Policy", "cross-origin");
+  // The preview runs in a sandboxed iframe without allow-same-origin, so the page has an opaque origin.
+  // Browsers only load ES module scripts (<script type="module">, import) and fetch() files from it
+  // when the server answers with CORS headers. The token in the URL is the access control and no cookies are used.
+  res.setHeader("Access-Control-Allow-Origin", "*");
   res.setHeader("Cache-Control", "no-store");
   if (!data) {
-    res.status(410).type("text/plain").send("This preview link has expired. Refresh the preview from OBSYDIA AI.");
+    res.status(410).type("text/plain").send("This preview link has expired. Refresh the preview from Alurb AI.");
     return;
   }
   const project = await Project.findById(data.p).lean<any>();
@@ -64,7 +69,14 @@ previewRouter.get("/:token/*splat", async (req, res) => {
   }
   const splat = (req.params as any).splat;
   const raw = Array.isArray(splat) ? splat.join("/") : String(splat || "");
-  let rel = safeRelativePath(decodeURIComponent(raw)) || project.entry;
+  let decoded: string;
+  try {
+    decoded = decodeURIComponent(raw);
+  } catch {
+    res.status(400).type("text/plain").send("Bad file path");
+    return;
+  }
+  let rel = safeRelativePath(decoded) || project.entry;
   let file = await ProjectFile.findOne({ projectId: project._id, path: rel }).lean<any>();
   if (!file && !path.extname(rel)) {
     rel = `${rel.replace(/\/$/, "")}/index.html`;
