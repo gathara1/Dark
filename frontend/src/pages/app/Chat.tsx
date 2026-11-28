@@ -163,7 +163,7 @@ function MessageView({
   const streaming = m.status === "streaming";
   return (
     <div className="msg">
-      <img className="msg-ai-avatar mark" src="/Alurb-avatar.png" alt="" />
+      <img className="msg-ai-avatar mark" src="/alurb-mark.svg" alt="" />
       <div className="msg-body">
         {streaming && !m.content ? (
           <div className="typing" aria-label={t("chat.thinking")}><i /><i /><i /></div>
@@ -369,14 +369,26 @@ export function ChatPage({ security: securityOnly = false, trader: traderOnly = 
     if ((!text && !ready.length) || busy || files.some((f) => f.uploading)) return;
     if (build) {
       if (text.length < 8) return;
+      // Continue the project already started in this chat instead of creating a new one.
+      const lastProjectId = [...messages].reverse().find((m) => m.projectId)?.projectId;
+      const current = lastProjectId ? projects[lastProjectId] : undefined;
+      if (current && (current.status === "planning" || current.status === "generating" || current.running)) {
+        toast(t("err.project_busy"), "info");
+        return;
+      }
       setBusy(true);
       try {
-        const r = await api.post("/api/projects/generate", { prompt: text, conversationId: id, language: user?.preferences.aiLanguage });
-        setInput("");
-        setBuild(false);
-        skipLoad.current = null;
-        if (r.conversationId !== id) navigate(`/app/c/${r.conversationId}`);
-        else await load(r.conversationId);
+        if (id && current && current.fileCount > 0) {
+          await api.post(`/api/projects/${current.id}/edit`, { instruction: text, language: user?.preferences.aiLanguage });
+          setInput("");
+          await load(id);
+        } else {
+          const r = await api.post("/api/projects/generate", { prompt: text, conversationId: id, language: user?.preferences.aiLanguage });
+          setInput("");
+          skipLoad.current = null;
+          if (r.conversationId !== id) navigate(`/app/c/${r.conversationId}`);
+          else await load(r.conversationId);
+        }
         void reload();
       } catch (e) {
         toast(errorText(e), "error");
@@ -549,7 +561,7 @@ export function ChatPage({ security: securityOnly = false, trader: traderOnly = 
               .filter((p) => !messages.some((m) => m.role === "assistant" && m.projectId === p.id))
               .map((p) => (
                 <div className="msg" key={p.id}>
-                  <img className="msg-ai-avatar mark" src="/Alurb-avatar.png" alt="" />
+                  <img className="msg-ai-avatar mark" src="/alurb-mark.svg" alt="" />
                   <div className="msg-body">
                     <ProjectCard initial={p} onUpdate={() => id && load(id)} />
                   </div>
