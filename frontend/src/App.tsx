@@ -7,7 +7,6 @@ import { Login, Register, ForgotPassword, ResetPassword, VerifyEmail } from "./p
 import { PricingPublic } from "./pages/Pricing";
 import { AppShell } from "./components/AppShell";
 import { ChatPage } from "./pages/app/Chat";
-import { TraderLocked } from "./pages/app/TraderLocked";
 import { InviteAccept } from "./pages/Invite";
 import { SocialBar } from "./components/Ads";
 import { CommunityPrompt } from "./components/Community";
@@ -41,12 +40,6 @@ function RequireAuth({ children, admin }: { children: ReactNode; admin?: boolean
   return <>{children}</>;
 }
 
-function TraderRoute() {
-  const { user, plan } = useSession();
-  const allowed = user?.role === "admin" || Boolean(plan?.traderAssistant);
-  return allowed ? <ChatPage trader /> : <TraderLocked />;
-}
-
 export function App() {
   const { ready } = useSession();
   if (!ready) return <Spinner />;
@@ -75,8 +68,6 @@ export function App() {
         >
           <Route index element={<ChatPage />} />
           <Route path="c/:id" element={<ChatPage />} />
-          <Route path="trader" element={<TraderRoute />} />
-          <Route path="trader/c/:id" element={<TraderRoute />} />
           <Route path="projects" element={<Projects />} />
           <Route path="projects/:id" element={<Workspace />} />
           <Route path="billing" element={<Billing />} />
