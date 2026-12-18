@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Link, NavLink, Outlet, useLocation, useNavigate, useParams } from "react-router-dom";
 import {
   PanelLeftClose, PanelLeft, SquarePen, Search, FolderKanban, KeyRound, CreditCard, Settings as SettingsIcon, Gift, Users,
-  ShieldCheck, TrendingUp, Lock, LogOut, MoreHorizontal, Pin, PinOff, Pencil, Trash2, Sparkles, Menu
+  ShieldCheck, LogOut, MoreHorizontal, Pin, PinOff, Pencil, Trash2, Sparkles, Menu
 } from "lucide-react";
 import { Logo } from "./Logo";
 import { LanguageSwitch } from "./LanguageSwitch";
@@ -116,16 +116,14 @@ function ConvRow({ c, active, onNavigate }: { c: ConversationItem; active: boole
 
 function Sidebar({ onCollapse, onNavigate }: { onCollapse: () => void; onNavigate: () => void }) {
   const { t, locale } = useI18n();
-  const { user, balance, logout, plan } = useSession();
+  const { user, balance, logout } = useSession();
   const { pinned, recent, loading } = useConversations();
   const { id } = useParams();
-  const traderLocked = !(user?.role === "admin" || plan?.traderAssistant);
   const navigate = useNavigate();
   const [search, setSearch] = useState(false);
   const pinnedIds = new Set(pinned.map((p) => p.id));
   const pct = balance ? Math.min(100, (balance.remaining / Math.max(1, balance.total)) * 100) : 0;
   const nav = [
-    { to: "/app/trader", icon: TrendingUp, label: t("nav.trader"), locked: traderLocked },
     { to: "/app/projects", icon: FolderKanban, label: t("nav.projects") },
     { to: "/app/developer", icon: KeyRound, label: t("nav.developer") },
     { to: "/app/billing", icon: CreditCard, label: t("nav.billing") },
@@ -190,7 +188,6 @@ function Sidebar({ onCollapse, onNavigate }: { onCollapse: () => void; onNavigat
         {nav.map((n) => (
           <NavLink key={n.to} to={n.to} className={({ isActive }) => `sb-item ${isActive ? "active" : ""}`} onClick={onNavigate}>
             <n.icon size={16} /> {n.label}
-            {"locked" in n && n.locked && <Lock size={12} style={{ marginLeft: "auto", opacity: 0.6 }} aria-label="Premium" />}
           </NavLink>
         ))}
       </nav>
