@@ -4,7 +4,6 @@ import { dataDir } from "../lib/storage.js";
 import { AppError } from "../lib/errors.js";
 import { env } from "../config/env.js";
 import { buildSystemPrompt, detectLanguage } from "./ai/prompt.js";
-import { traderPrompt } from "./trader/prompt.js";
 import type { ChatContentPart, ChatMessage } from "./ai/providerManager.js";
 import type { AiSettings } from "./settings.js";
 
@@ -49,8 +48,7 @@ export async function buildContext(opts: {
   settings: AiSettings;
   user: any;
   extraUserMessage?: any;
-  mode?: "chat" | "security" | "trader";
-  strategy?: string;
+  mode?: "chat" | "security";
 }) {
   const filter: Record<string, unknown> = { conversationId: opts.conversationId, status: { $ne: "error" } };
   if (opts.beforeDate) filter.createdAt = { $lte: opts.beforeDate };
@@ -65,7 +63,7 @@ export async function buildContext(opts: {
   const lastUser = [...filtered].reverse().find((m) => m.role === "user");
   const pref = opts.user?.preferences?.aiLanguage || "auto";
   const lang = pref !== "auto" ? pref : (lastUser && detectLanguage(lastUser.content)) || "auto";
-  const system = buildSystemPrompt(opts.settings, { userLanguage: lang, userName: opts.user?.name, mode: opts.mode === "trader" ? "chat" : opts.mode, extra: opts.mode === "trader" ? traderPrompt(opts.strategy) : undefined });
+  const system = buildSystemPrompt(opts.settings, { userLanguage: lang, userName: opts.user?.name, mode: opts.mode });
   const out: ChatMessage[] = [{ role: "system", content: system }];
   let budget = 0;
   const converted: ChatMessage[] = [];
