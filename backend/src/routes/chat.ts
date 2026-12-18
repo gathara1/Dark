@@ -10,8 +10,6 @@ import { buildContext, resolveAttachments } from "../services/chat.js";
 import { runCompletion } from "../services/ai/engine.js";
 import { titleFrom } from "../services/ai/prompt.js";
 import { limiter } from "../lib/rateLimit.js";
-import { assertTraderAccess } from "../services/trader/access.js";
-import { isStrategyId } from "../services/trader/strategies.js";
 
 export const chatRouter = Router();
 chatRouter.use(requireVerified);
@@ -32,7 +30,6 @@ async function assertSecurityAccess(user: any) {
 
 async function assertModeAccess(user: any, mode: string) {
   if (mode === "security") await assertSecurityAccess(user);
-  if (mode === "trader") await assertTraderAccess(user);
 }
 
 function presentConversation(c: any, pinned: Set<string>) {
@@ -42,8 +39,7 @@ function presentConversation(c: any, pinned: Set<string>) {
     lastMessageAt: c.lastMessageAt,
     messageCount: c.messageCount,
     projectId: c.projectId ? String(c.projectId) : null,
-    mode: c.mode === "security" || c.mode === "trader" ? c.mode : "chat",
-    strategy: c.strategy || null,
+    mode: c.mode === "security" ? "security" : "chat",
     pinned: pinned.has(String(c._id)),
     createdAt: c.createdAt
   };
@@ -166,7 +162,15 @@ chatRouter.delete("/conversations/:id/pin", async (req, res) => {
 
 async function streamAssistant(req: Request, res: Response, conv: any, assistant: any, beforeDate: Date, model?: string) {
   const settings = await getAiSettings();
-  const messages = await buildContext({ conversationId: conv._id, userId: req.user._id, beforeDate, excludeId: assistant._id, settings, user: req.user, mode: conv.mode === "security" || conv.mode === "trader" ? conv.mode : "chat", strategy: conv.strategy || undefined });
+  const messages = await buildContext({
+    conversationId: conv._id,
+    userId: req.user._id,
+    beforeDate,
+    excludeId: assistant._id,
+    settings,
+    user: req.user,
+    mode: conv.mode === "security" ? "security" : "chat"
+  });
   const sse = openSse(res);
   const controller = new AbortController();
   let finished = false;
@@ -227,8 +231,7 @@ const sendSchema = z.object({
   content: z.string().max(100_000).default(""),
   attachments: z.array(objectId).max(10).default([]),
   model: z.string().max(200).optional(),
-  mode: z.enum(["chat", "security", "trader"]).optional(),
-  strategy: z.string().max(40).optional()
+  mode: z.enum(["chat", "security"]).optional()
 });
 
 chatRouter.post("/conversations/:id/messages", sendLimiter, async (req, res) => {
@@ -237,11 +240,9 @@ chatRouter.post("/conversations/:id/messages", sendLimiter, async (req, res) => 
   if (!input.content.trim() && !input.attachments.length) throw new AppError(400, "empty_message", "Message is empty");
   await assertModeAccess(req.user, input.mode ?? (conv.mode || "chat"));
   const attachments = await resolveAttachments(req.user._id, input.attachments);
-  const nextStrategy = input.strategy === undefined ? undefined : isStrategyId(input.strategy) ? input.strategy : null;
-  if ((input.mode && input.mode !== (conv.mode || "chat")) || (nextStrategy !== undefined && nextStrategy !== (conv.strategy || null))) {
-    if (input.mode) conv.mode = input.mode;
-    if (nextStrategy !== undefined) conv.strategy = nextStrategy;
-    await Conversation.updateOne({ _id: conv._id }, { $set: { mode: conv.mode || "chat", strategy: conv.strategy ?? null } });
+  if (input.mode && input.mode !== (conv.mode || "chat")) {
+    conv.mode = input.mode;
+    await Conversation.updateOne({ _id: conv._id }, { $set: { mode: conv.mode || "chat" } });
   }
   const userMsg = await Message.create({ conversationId: conv._id, userId: req.user._id, role: "user", content: input.content, attachments });
   const assistant = await Message.create({ conversationId: conv._id, userId: req.user._id, role: "assistant", content: "", status: "streaming", parentId: userMsg._id });
