@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { useNavigate, useParams } from "react-router-dom";
 import {
   ArrowUp, Square, Paperclip, Mic, Hammer, Copy, RefreshCw, ThumbsUp, ThumbsDown, Volume2, VolumeX, Pencil, X, FileText,
   FileArchive, Image as ImageIcon, FileCode2, Loader2, Code2, Bug, Layers, Sparkles, AlertTriangle, FolderOpen, ShieldCheck
@@ -13,7 +13,6 @@ import { Markdown } from "../../components/Markdown";
 import { ProjectCard, type ProjectSummary } from "../../components/ProjectCard";
 import { Mark } from "../../components/Logo";
 import { UpgradeCard } from "../../components/UpgradeCard";
-import { TraderPanel } from "../../components/TraderPanel";
 
 interface Attachment {
   fileId: string;
@@ -232,7 +231,7 @@ interface Pending {
   uploading: boolean;
 }
 
-export function ChatPage({ security: securityOnly = false, trader: traderOnly = false }: { security?: boolean; trader?: boolean } = {}) {
+export function ChatPage({ security: securityOnly = false }: { security?: boolean } = {}) {
   const { id } = useParams();
   const navigate = useNavigate();
   const { t, locale, errorText } = useI18n();
@@ -247,8 +246,6 @@ export function ChatPage({ security: securityOnly = false, trader: traderOnly = 
   const [busy, setBusy] = useState(false);
   const [build, setBuild] = useState(false);
   const [security, setSecurity] = useState(securityOnly);
-  const [trader, setTrader] = useState(traderOnly);
-  const [strategy, setStrategy] = useState<string | null>(null);
   const [model, setModel] = useState<string>("");
   const [recording, setRecording] = useState<MediaRecorder | null>(null);
   const [transcribing, setTranscribing] = useState(false);
@@ -265,8 +262,6 @@ export function ChatPage({ security: securityOnly = false, trader: traderOnly = 
       const r = await api.get(`/api/chat/conversations/${cid}`);
       setMessages(r.messages);
       setSecurity(r.conversation?.mode === "security");
-      setTrader(r.conversation?.mode === "trader");
-      setStrategy(r.conversation?.strategy || null);
       setProjects(Object.fromEntries(r.projects.map((p: any) => [p.id, p])));
     } catch (e) {
       if (e instanceof ApiError && e.status === 404) navigate("/app", { replace: true });
@@ -287,11 +282,10 @@ export function ChatPage({ security: securityOnly = false, trader: traderOnly = 
       setMessages([]);
       setProjects({});
       setSecurity(securityOnly);
-      setTrader(traderOnly);
       return;
     }
     void load(id);
-  }, [id, load]);
+  }, [id, load, securityOnly]);
 
   useLayoutEffect(() => {
     const el = threadRef.current;
@@ -359,7 +353,7 @@ export function ChatPage({ security: securityOnly = false, trader: traderOnly = 
     const r = await api.post("/api/chat/conversations", {});
     skipLoad.current = r.conversation.id;
     upsert(r.conversation);
-    navigate(`/app/${traderOnly ? "trader/c" : securityOnly ? "security/c" : "c"}/${r.conversation.id}`, { replace: true });
+    navigate(`/app/${securityOnly ? "security/c" : "c"}/${r.conversation.id}`, { replace: true });
     return r.conversation.id as string;
   };
 
@@ -415,7 +409,7 @@ export function ChatPage({ security: securityOnly = false, trader: traderOnly = 
       { id: tmpAi, role: "assistant", content: "", attachments: [], status: "streaming" }
     ]);
     if (!messages.length) upsert({ id: cid, title: text.slice(0, 60) || ready[0]?.name || "New conversation" });
-    await runStream(`/api/chat/conversations/${cid}/messages`, { content: text, attachments: ready.map((f) => f.id), model: model || undefined, mode: trader ? "trader" : security ? "security" : "chat", strategy: trader ? strategy || undefined : undefined }, tmpAi, cid);
+    await runStream(`/api/chat/conversations/${cid}/messages`, { content: text, attachments: ready.map((f) => f.id), model: model || undefined, mode: security ? "security" : "chat" }, tmpAi, cid);
   };
 
   const regenerate = async (messageId: string) => {
@@ -510,20 +504,18 @@ export function ChatPage({ security: securityOnly = false, trader: traderOnly = 
   const welcomeTitle = (locale === "fr" ? config?.ai.welcomeMessageFr : config?.ai.welcomeMessage) || config?.ai.welcomeMessage;
   const welcomeSub = config?.ai.welcomeSubtitle?.[locale] ?? t("brand.tagline");
   const models = config?.ai.models || [];
-  const placeholder = build ? t("chat.placeholderBuild") : trader ? t("trader.placeholder") : security ? t("sec.placeholder") : t("chat.placeholder", { name: config?.ai.displayName || "Alurb" });
+  const placeholder = build ? t("chat.placeholderBuild") : security ? t("sec.placeholder") : t("chat.placeholder", { name: config?.ai.displayName || "Alurb" });
   const secSuggestions = [t("sec.suggest1"), t("sec.suggest2"), t("sec.suggest3"), t("sec.suggest4")].map((text, i) => ({ icon: [ShieldCheck, Bug, Code2, AlertTriangle][i]!, text, build: false }));
-  const traderSuggestions = [t("trader.suggest1"), t("trader.suggest2"), t("trader.suggest3"), t("trader.suggest4")].map((text, i) => ({ icon: [Sparkles, Layers, ShieldCheck, AlertTriangle][i]!, text, build: false }));
-  const shownSuggestions = trader ? traderSuggestions : security ? secSuggestions : suggestions;
+  const shownSuggestions = security ? secSuggestions : suggestions;
 
   return (
     <div className="chat">
-      {trader && <TraderPanel strategy={strategy} onStrategy={setStrategy} />}
       <div className="thread" ref={threadRef} onScroll={onScroll}>
         {!id && messages.length === 0 ? (
           <div className="welcome">
             <Mark size={56} />
-            <h1 style={{ marginTop: 20 }}>{trader ? t("trader.title") : security ? t("sec.title") : welcomeTitle}</h1>
-            {trader ? <p>{t("trader.subtitle")}</p> : security ? <p>{t("sec.subtitle")}</p> : welcomeSub && <p>{welcomeSub}</p>}
+            <h1 style={{ marginTop: 20 }}>{security ? t("sec.title") : welcomeTitle}</h1>
+            {security ? <p>{t("sec.subtitle")}</p> : welcomeSub && <p>{welcomeSub}</p>}
             <div className="suggestions">
               {shownSuggestions.map((s) => (
                 <button
@@ -608,7 +600,7 @@ export function ChatPage({ security: securityOnly = false, trader: traderOnly = 
             <button className={`icon-btn ${recording ? "rec" : ""}`} onClick={toggleRecording} title={config?.voice.transcription ? t("chat.voice") : t("chat.voiceUnavailable")} aria-label={t("chat.voice")} disabled={transcribing}>
               {transcribing ? <Loader2 size={18} className="spin" /> : <Mic size={18} />}
             </button>
-            {!security && !trader && <button className={`toggle-chip ${build ? "on" : ""}`} onClick={() => setBuild((b) => !b)} title={t("chat.buildModeHint")} aria-pressed={build}>
+            {!security && <button className={`toggle-chip ${build ? "on" : ""}`} onClick={() => setBuild((b) => !b)} title={t("chat.buildModeHint")} aria-pressed={build}>
               <Hammer size={14} /> {t("chat.buildMode")}
             </button>}
             <div className="grow" />
