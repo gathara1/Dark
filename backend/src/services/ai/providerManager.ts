@@ -326,7 +326,7 @@ export class ProviderManager {
         return await fn(base);
       } catch (err) {
         const c = classifyError(err);
-        if (c.kind === "client" && !this.extraBodySupported && !extraKeys.some((k) => base[k] !== undefined) && !extraKeys.some((k) => c.message.toLowerCase().includes(k.toLowerCase())) || /unknown|unrecognized|unsupported|extra/i.test(c.message)) {
+        if (c.kind === "client" && this.extraBodySupported && extraKeys.some((k) => base[k] !== undefined) && (extraKeys.some((k) => c.message.toLowerCase().includes(k.toLowerCase())) || /unknown|unrecognized|unsupported|extra/i.test(c.message))) {
           this.extraBodySupported = false;
           for (const k of extraKeys) delete base[k];
           return await fn(base);
@@ -394,9 +394,8 @@ export class ProviderManager {
         return await withExtraFallback(() => run(true));
       } catch (err) {
         const c = classifyError(err);
-        if (c.kind === "client" && !this.extraBodySupported && !extraKeys.some((k) => base[k] !== undefined) && !extraKeys.some((k) => c.message.toLowerCase().includes(k.toLowerCase())) || /unknown|unrecognized|unsupported|extra/i.test(c.message)) {
-          this.extraBodySupported = false;
-          for (const k of extraKeys) delete base[k];
+        if (c.kind === "client" && /stream_options|include_usage/i.test(c.message)) {
+          this.streamUsageSupported = false;
           return await withExtraFallback(() => run(false));
         }
         throw err;
