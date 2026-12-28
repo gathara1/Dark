@@ -1,4 +1,3 @@
-// thinkMode.ts - separates xxx reasoning from final content
 const OPEN = "xxx";
 const CLOSE = "xxx";
 
@@ -15,7 +14,7 @@ export function createThinkStreamer(onReasoning?: (text: string) => void) {
   let started = false;
   let reasoningStarted = false;
 
-  const emit = (text: string, isReasoning = false) => {
+  const emit = (text: string, isReasoning: boolean) => {
     if (isReasoning) {
       if (!reasoningStarted) {
         text = text.replace(/^\s+/, "");
@@ -30,7 +29,20 @@ export function createThinkStreamer(onReasoning?: (text: string) => void) {
     }
   };
 
-  const emitReasoning = (text: string) => emit(text, true);
+  const emitReasoning = (text: string) => {
+    if (!reasoningStarted) {
+      text = text.replace(/^\s+/, "");
+      if (text) reasoningStarted = true;
+    }
+    if (text && onReasoning) onReasoning(text);
+  };
+
+  const partialSuffix = (text: string, tag: string) => {
+    for (let k = Math.min(tag.length - 1, text.length); k > 0; k--) {
+      if (text.endsWith(tag.slice(0, k))) return k;
+    }
+    return 0;
+  };
 
   return {
     push(chunk: string) {
@@ -52,11 +64,11 @@ export function createThinkStreamer(onReasoning?: (text: string) => void) {
         const start = buffer.indexOf(OPEN);
         if (start < 0) {
           const keep = partialSuffix(buffer, OPEN);
-          emit(buffer.slice(0, buffer.length - keep));
+          emit(buffer.slice(0, buffer.length - keep), false);
           buffer = buffer.slice(buffer.length - keep);
           return;
         }
-        emit(buffer.slice(0, start));
+        emit(buffer.slice(0, start), false);
         buffer = buffer.slice(start + OPEN.length);
         inside = true;
       }
@@ -66,7 +78,7 @@ export function createThinkStreamer(onReasoning?: (text: string) => void) {
       const rest = inside ? "" : buffer;
       inside = false;
       buffer = "";
-      emit(rest);
-    },
+      return emit(rest, false);
+    }
   };
 }
