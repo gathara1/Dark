@@ -50,6 +50,7 @@ export function createThinkFilter() {
       const rest = inside ? "" : buffer;
       buffer = "";
       return emit(rest);
+    }
   };
 }
 
@@ -70,8 +71,14 @@ export function createThinkStreamer(onReasoning?: (text: string) => void) {
         text = text.replace(/^\s+/, "");
         if (text) started = true;
       }
-      ;
     }
+  };
+  const emitReasoning = (text: string) => {
+    if (!reasoningStarted) {
+      text = text.replace(/^\s+/, "");
+      if (text) reasoningStarted = true;
+    }
+    if (text && onReasoning) onReasoning(text);
   };
   const partialSuffix = (text: string, tag: string) => {
     for (let k = Math.min(tag.length - 1, text.length); k > 0; k--) {
@@ -87,11 +94,11 @@ export function createThinkStreamer(onReasoning?: (text: string) => void) {
           const end = buffer.indexOf(CLOSE);
           if (end < 0) {
             const keep = partialSuffix(buffer, CLOSE);
-            emitReasoning(buffer.slice(0, buffer.length - keep), true);
+            emitReasoning(buffer.slice(0, buffer.length - keep));
             buffer = buffer.slice(buffer.length - keep);
             return;
           }
-          emitReasoning(buffer.slice(0, end), true);
+          emitReasoning(buffer.slice(0, end));
           buffer = buffer.slice(end + CLOSE.length);
           inside = false;
           continue;
@@ -104,16 +111,17 @@ export function createThinkStreamer(onReasoning?: (text: string) => void) {
           return;
         }
         emit(buffer.slice(0, start), false);
-        buffer = buffer.slice(buffer.length - keep);
-        return;
+        buffer = buffer.slice(start + OPEN.length);
+        inside = true;
       }
     },
     flush() {
-      if (inside) emitReasoning(buffer, true);
+      if (inside) emitReasoning(buffer);
       const rest = inside ? "" : buffer;
       inside = false;
       buffer = "";
-      return emit(rest);
+      return emit(rest, false);
+    }
   };
 }
 
