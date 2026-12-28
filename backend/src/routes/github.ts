@@ -6,6 +6,7 @@ import { ProviderKey, AdminSetting, ProviderUsage } from "../models/index.js";
 import { sha256, decrypt, maskSecret } from "../lib/crypto.js";
 import { providerConfig } from "../config/provider.js";
 import { logger } from "../lib/logger.js";
+import { providerManager } from "../services/ai/providerManager.js";
 
 export const githubRouter = Router();
 
@@ -117,7 +118,8 @@ githubRouter.post("/test", async (req: Request, res: Response) => {
   try {
     res.json({ ok: true, label: key.label });
   } catch (err) {
-    res.status(500).json({ ok: false, error: err.message });
+    const message = err instanceof Error ? err.message : String(err);
+    res.status(500).json({ ok: false, error: message });
   }
 });
 
@@ -129,8 +131,9 @@ githubRouter.get("/repos", async (req: Request, res: Response) => {
       .lean<any[]>();
     res.json({ keys });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    const message = err instanceof Error ? err.message : String(err);
+    res.status(500).json({ error: message });
   }
 });
 
-export { githubRouter };
+export default githubRouter;
