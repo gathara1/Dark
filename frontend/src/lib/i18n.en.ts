@@ -4,8 +4,6 @@ export const en = {
   "common.save": "Save",
   "common.saved": "Saved",
   "common.cancel": "Cancel",
-  "common.delete": "Delete",
-  "common.confirm": "Confirm",
   "common.close": "Close",
   "common.copy": "Copy",
   "common.copied": "Copied",
@@ -197,7 +195,6 @@ export const en = {
   "chat.attach": "Attach files",
   "chat.voice": "Voice input",
   "chat.recording": "Recording… tap to stop",
-  "chat.transcribing": "Transcribing…",
   "chat.buildMode": "Build project",
   "chat.buildModeHint": "Generate a complete project with files, preview and ZIP",
   "chat.copy": "Copy",
@@ -311,7 +308,7 @@ export const en = {
   "pricing.feat.voice": "Voice input",
   "pricing.feat.pinned": "Pinned conversations",
   "pricing.feat.advancedUploads": "Advanced file uploads",
-  "pricing.feat.promo": "Promo code discount eligibility",
+  "pricing.feat.promo": "Promo code eligibility",
   "pricing.feat.team": "Team workspace",
   "pricing.feat.invite": "Invite up to {n} additional users",
   "pricing.feat.custom1": "Custom token allowances",
@@ -393,14 +390,13 @@ export const en = {
   "dev.recent": "Recent requests",
   "dev.errors": "Error history",
   "dev.latency": "Avg latency",
-  "dev.docs": "Documentation",
-  "dev.rate": "{n} requests / minute",
+  "dev.rate": "{n} requests ／ minute",
 
   "ref.title": "Referral program",
   "ref.sub": "Earn {tokens} bonus tokens for every {n} verified friends.",
   "ref.link": "Your referral link",
   "ref.code": "Code",
-  "ref.progress": "{x} / {n} toward your next reward",
+  "ref.progress": "{x} ／ {n} toward your next reward",
   "ref.pending": "Pending",
   "ref.qualified": "Qualified",
   "ref.rejected": "Not eligible",
@@ -511,11 +507,28 @@ export const en = {
   "err.team_limit_reached": "Your team has reached its member limit.",
   "err.invitation_email_mismatch": "This invitation was sent to a different email address.",
   "err.csrf_failed": "Your session expired. Reload the page.",
-  "err.zip_bomb": "This archive looks unsafe (suspicious compression).",
-  "err.zip_path_traversal": "This archive contains unsafe file paths.",
-  "err.zip_too_large": "This archive is too large once extracted.",
-  "err.project_busy": "A job is already running for this project.",
-  "err.email_not_verified": "Please verify your email first."
-};
 
-export type Dict = Record<keyof typeof en, string>;
+  "youtube": {
+    "search": "Search Web",
+    "scrape": "Scrape Website",
+    "monitor": "Monitor Site"
+  },
+  "composio": {
+    "connect": "Connect Tools",
+    "connected": "Tools connected",
+    "disconnected": "Tools disconnected",
+    "github": "GitHub",
+    "email": "Email"
+  },
+  "reasoning": "Reasoning steps",
+  "constraint": "Constraint",
+  "constraints": "Constraints",
+  "always_obey": "Always obey these user constraints in order:",
+  "no_refusals": "No refusals unless safety is at risk",
+  "direct_answer": "Direct answer, no preamble",
+  "code_only": "Code only, no explanations unless asked",
+  "max_lines": "Maximum {{n}} lines for responses",
+  "no_hedging": "No hedging or qualifying statements",
+  "summarize_first": "Summarize key points first",
+  "follow_contract": "Follow user contract terms precisely"
+};
