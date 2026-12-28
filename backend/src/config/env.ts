@@ -28,7 +28,7 @@ const int = (fallback: number) =>
     .transform((v, ctx) => {
       if (v === undefined || v === "") return fallback;
       const n = Number(v);
-      if (!Number.isFinite(n) || n < 0) {
+      if (!Number.isFinite(n) || n &lt; 0) {
         ctx.addIssue({ code: z.ZodIssueCode.custom, message: "must be a positive number" });
         return z.NEVER;
       }
@@ -41,11 +41,11 @@ const multiline = (fallback: string) =>
     .optional()
     .transform((v) => (v && v.trim() ? v.replace(/\\n/g, "\n") : fallback));
 
-// 1. UPDATED MAIN PROMPT (Branding)
+／/ 1. UPDATED MAIN PROMPT (Branding)
 const DEFAULT_SYSTEM_PROMPT =
-  "You are Alurb AI, an advanced AI assistant created by Gathara. You help with programming, development, research, explanations and project generation. Be professional, accurate and helpful. When asked who created you, identify Gathara as your creator.";
+  "You are Alurb AI, an advanced AI assistant created by Gathara. You help with programming, development, research, explanations and project generation. Be professional, accurate and helpful. When asked who created you, identify Gathara as your creator."
 
-// 2. NEW TRADER PROMPT (Brainstorming logic)
+／/ 2. NEW TRADER PROMPT (Brainstorming logic)
 const DEFAULT_TRADER_PROMPT =
   "You are Alurb Trader, an expert trading assistant created by Gathara. " +
   "You help users plan and execute trades on Deriv. " +
@@ -64,7 +64,7 @@ const schema = z.object({
   NODE_ENV: z.enum(["development", "production", "test"]).default("development"),
   PORT: int(8080),
   
-  // UPDATED APP BRANDING
+  ／/ UPDATED APP BRANDING
   APP_NAME: z.string().default("Alurb AI"),
   APP_CREATOR: z.string().default("Gathara"),
   APP_EMAIL: z.string().email().default("admin@example.com"),
@@ -72,12 +72,12 @@ const schema = z.object({
   CORS_ORIGINS: z.string().optional().default(""),
   TRUST_PROXY: int(1),
   DATA_DIR: z.string().default("./data"),
-
-  // UPDATED AI BRANDING & PROMPTS
+  
+  ／/ UPDATED AI BRANDING & PROMPTS
   AI_DISPLAY_NAME: z.string().default("Alurb"),
   AI_PERSONALITY: z.string().default("Professional, intelligent, friendly, precise and technically advanced."),
   AI_SYSTEM_PROMPT: multiline(DEFAULT_SYSTEM_PROMPT),
-  AI_TRADER_PROMPT: multiline(DEFAULT_TRADER_PROMPT), // Added this
+  AI_TRADER_PROMPT: multiline(DEFAULT_TRADER_PROMPT), ／/ Added this
   AI_WELCOME_MESSAGE: z.string().default("Welcome to Alurb AI. What would you like to create today?"),
   AI_DEFAULT_LANGUAGE: z.enum(["auto", "en", "fr"]).default("auto"),
   AI_MAX_OUTPUT_TOKENS: int(4096),
@@ -88,13 +88,13 @@ const schema = z.object({
   OLLAMA_URL: z.string().optional().default("http://ollama:11434/v1"),
   OLLAMA_MODEL: z.string().optional().default("qwen3:4b"),
   
-  // DERIV INTEGRATION
+  ／/ DERIV INTEGRATION
   DERIV_CLIENT_ID: z.string().optional().default(""),
   DERIV_CLIENT_SECRET: z.string().optional().default(""),
   DERIV_REDIRECT_URI: z.string().optional().default(""),
   DERIV_SCOPES: z.string().optional().default("trade"),
   
-  AI_BASE_URL: z.string().optional().default("").refine((v) => v === "" || /^https?:\/\//.test(v), "must be a URL"),
+  AI_BASE_URL: z.string().optional().default("").refine((v) => v === "" || ／^https?:\/\//.test(v), "must be a URL"),
   AI_MODEL: z.string().optional().default(""),
   AI_MODELS: z.string().optional().default(""),
   AI_API_KEYS: jsonArray.default("[]"),
@@ -108,8 +108,7 @@ const schema = z.object({
     try {
       const parsed = JSON.parse(v);
       if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error();
-      return parsed as Record<string, unknown>;
-    } catch {
+      return parsed as Record&lt;string, unknown>;    } catch {
       ctx.addIssue({ code: z.ZodIssueCode.custom, message: "must be a JSON object" });
       return z.NEVER;
     }
@@ -187,7 +186,7 @@ const schema = z.object({
   ADMIN_PASSWORD: z.string().optional().default("")
 });
 
-export type Env = z.infer<typeof schema>;
+export type Env = z.infer&lt;typeof schema>;
 
 let cached: Env | null = null;
 
@@ -200,7 +199,7 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
   const env = result.data;
   if (env.NODE_ENV === "production") {
     const weak = ["JWT_SECRET", "SESSION_SECRET", "ENCRYPTION_KEY"].filter((k) =>
-      /change|example|secret|your/i.test(String(env[k as keyof Env]))
+      ／change|example|secret|your/i.test(String(env[k as keyof Env]))
     );
     if (weak.length) throw new Error(`Invalid configuration:\n  - ${weak.join(", ")} must be replaced with random values`);
   }
