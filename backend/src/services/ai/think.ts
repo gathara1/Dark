@@ -27,7 +27,8 @@ export function createThinkFilter() {
         if (inside) {
           const end = buffer.indexOf(CLOSE);
           if (end < 0) {
-            buffer = buffer.slice(Math.max(0, buffer.length - (CLOSE.length - 1)));
+            const keep = partialSuffix(buffer, CLOSE);
+            buffer = buffer.slice(Math.max(0, buffer.length - keep));
             return emit(out);
           }
           buffer = buffer.slice(end + CLOSE.length);
@@ -42,12 +43,14 @@ export function createThinkFilter() {
           return emit(out);
         }
         out += buffer.slice(0, start);
-        buffer = buffer.slice(buffer.length - keep);
-        return emit(out);
+        // FIX: advance past OPEN and enter reasoning mode; `keep` is not in scope here.
+        buffer = buffer.slice(start + OPEN.length);
+        inside = true;
       }
     },
     flush() {
       const rest = inside ? "" : buffer;
+      inside = false;
       buffer = "";
       return emit(rest);
     }
@@ -59,7 +62,7 @@ export function createThinkStreamer(onReasoning?: (text: string) => void) {
   let buffer = "";
   let started = false;
   let reasoningStarted = false;
-  const emit = (text: string, isReasoning: boolean) => {
+  const emit = (text: string, isReasoning = false) => {
     if (isReasoning) {
       if (!reasoningStarted) {
         text = text.replace(/^\s+/, "");
@@ -73,19 +76,7 @@ export function createThinkStreamer(onReasoning?: (text: string) => void) {
       }
     }
   };
-  const emitReasoning = (text: string) => {
-    if (!reasoningStarted) {
-      text = text.replace(/^\s+/, "");
-      if (text) reasoningStarted = true;
-    }
-    if (text && onReasoning) onReasoning(text);
-  };
-  const partialSuffix = (text: string, tag: string) => {
-    for (let k = Math.min(tag.length - 1, text.length); k > 0; k--) {
-      if (text.endsWith(tag.slice(0, k))) return k;
-    }
-    return 0;
-  };
+  const emitReasoning = (text: string) => emit(text, true);
   return {
     push(chunk: string) {
       buffer += chunk;
