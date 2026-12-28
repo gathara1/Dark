@@ -98,10 +98,28 @@ export const AGENT_CONFIGS: Record<AgentType, AgentConfig> = {
   }
 };
 
+/**
+ * Normalize a ChatMessage content value (string or content-part array) to plain text.
+ * Used where a plain string is required, e.g. agent intent classification.
+ */
+function contentToText(content: ChatMessage["content"] | undefined): string {
+  if (!content) return "";
+  if (typeof content === "string") return content;
+  return content
+    .map((part) => {
+      if (typeof part === "string") return part;
+      if (part && typeof part === "object" && "text" in part && typeof (part as { text?: unknown }).text === "string") {
+        return (part as { text: string }).text;
+      }
+      return "";
+    })
+    .join("");
+}
+
 export function selectAgent(userIntent: string, request?: { constraints?: string }): { agentType: AgentType; systemPrompt: string; config: AgentConfig } {
   const keywords = userIntent.toLowerCase();
   const constraints = request?.constraints || "";
-  
+
   if (constraints.includes("agent:")) {
     const explicitAgent = constraints.split("agent:")[1]?.trim().split("\n")[0].toLowerCase();
     const explicitMap: Record<string, AgentType> = {
@@ -116,14 +134,15 @@ export function selectAgent(userIntent: string, request?: { constraints?: string
       "architect": "architect",
       "a": "architect"
     };
-    if (explicitMap[explicitAgent]) {
-      return { agentType: explicitMap[explicitAgent], systemPrompt: AGENT_CONFIGS[explicitMap[explicitAgent]].systemPrompt, config: AGENT_CONFIGS[explicitMap[explicitAgent]] };
+    if (explicitAgent && explicitMap[explicitAgent]) {
+      const agentType = explicitMap[explicitAgent];
+      return { agentType, systemPrompt: AGENT_CONFIGS[agentType].systemPrompt, config: AGENT_CONFIGS[agentType] };
     }
   }
-  
+
   let bestAgent: AgentType = "standard";
   let bestScore = 0;
-  
+
   for (const [agentType, config] of Object.entries(AGENT_CONFIGS) as [AgentType, AgentConfig][]) {
     let score = 0;
     for (const keyword of config.keywords) {
@@ -137,11 +156,11 @@ export function selectAgent(userIntent: string, request?: { constraints?: string
       bestAgent = agentType as AgentType;
     }
   }
-  
+
   if (bestScore < 1) {
     return { agentType: "standard", systemPrompt: AGENT_CONFIGS.standard.systemPrompt, config: AGENT_CONFIGS.standard };
   }
-  
+
   return { agentType: bestAgent, systemPrompt: AGENT_CONFIGS[bestAgent].systemPrompt, config: AGENT_CONFIGS[bestAgent] };
 }
 
@@ -176,7 +195,10 @@ export async function runCompletion(input: CompletionInput): Promise<CompletionO
     ? planCapacity(plan, mode)
     : { maxOutputTokens: settings.maxOutputTokens };
 
-  const agent = selectAgent(input.messages?.[0]?.content || "", { constraints: input.constraints });
+  // FIX: ChatMessage["content"] may be string | ChatContentPart[]; normalize to text.
+  const firstMessageText = contentToText(input.messages?.[0]?.content);
+  const agent = selectAgent(firstMessageText, { constraints: input.constraints });
+
   const constraintsPrefix = input.constraints
     ? `CONTRACT: User constraints to follow:\n${input.constraints}\n\n`
     : "";
