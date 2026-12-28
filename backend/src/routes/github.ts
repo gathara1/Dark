@@ -111,7 +111,7 @@ githubRouter.get("/callback", async (req: Request, res: Response) => {
 // Test GitHub key
 githubRouter.post("/test", async (req: Request, res: Response) => {
   const fingerprint = body(req, z.object({ fingerprint: z.string() })).fingerprint;
-  const key = providerManager?.keys?.get(fingerprint);
+  const key = providerManager.get(fingerprint);
   if (!key) {
     throw new AppError(404, "key_not_found", "GitHub key not found");
   }
