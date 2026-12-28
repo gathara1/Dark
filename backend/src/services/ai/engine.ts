@@ -25,10 +25,9 @@ export interface CompletionInput {
   onDelta?: (text: string) => void;
   onReasoning?: (text: string) => void;
   reasoningEffort?: "none" | "low" | "medium" | "high";
-  constraints?: string; // User-specified constraints to follow
+  constraints?: string;
   refId?: string | null;
   responseFormat?: "json_object";
-  /** NEW: short-circuits the safety preamble. Optional — plan.mode is used otherwise. */
   mode?: AiMode;
 }
 
@@ -41,11 +40,9 @@ export interface CompletionOutput {
     estimated: boolean;
   };
   balance: Awaited<ReturnType<typeof settleReservation>>;
-  /** NEW: which mode actually ran, so callers can log/track it. */
   mode: AiMode;
 }
 
-/** Agent types for specialized handling */
 export type AgentType = "standard" | "coder" | "researcher" | "creator" | "teacher" | "architect";
 
 export interface AgentConfig {
@@ -56,7 +53,6 @@ export interface AgentConfig {
   priority: number;
 }
 
-/** Pre-configured agent personalities for different task types */
 export const AGENT_CONFIGS: Record<AgentType, AgentConfig> = {
   standard: {
     name: "Standard",
@@ -102,21 +98,16 @@ export const AGENT_CONFIGS: Record<AgentType, AgentConfig> = {
   }
 };
 
-/**
- * Select the appropriate agent based on user intent and request keywords.
- * Returns the agent type and the system prompt to use.
- */
 export function selectAgent(userIntent: string, request?: { constraints?: string }): { agentType: AgentType; systemPrompt: string; config: AgentConfig } {
   const keywords = userIntent.toLowerCase();
   const constraints = request?.constraints || "";
   
-  // Check for explicit agent mode in constraints or mode field
   if (constraints.includes("agent:")) {
     const explicitAgent = constraints.split("agent:")[1]?.trim().split("\n")[0].toLowerCase();
     const explicitMap: Record<string, AgentType> = {
       "coder": "coder",
       "c": "coder",
-      "researcher": "researcher", 
+      "researcher": "researcher",
       "r": "researcher",
       "creator": "creator",
       "cre": "creator",
@@ -130,7 +121,6 @@ export function selectAgent(userIntent: string, request?: { constraints?: string
     }
   }
   
-  // Score each agent type based on keyword matches
   let bestAgent: AgentType = "standard";
   let bestScore = 0;
   
@@ -141,7 +131,6 @@ export function selectAgent(userIntent: string, request?: { constraints?: string
         score += 1;
       }
     }
-    // Higher priority agents get boost
     score *= config.priority;
     if (score > bestScore) {
       bestScore = score;
@@ -149,17 +138,12 @@ export function selectAgent(userIntent: string, request?: { constraints?: string
     }
   }
   
-  // Minimum threshold - if no keywords match, use standard
   if (bestScore < 1) {
     return { agentType: "standard", systemPrompt: AGENT_CONFIGS.standard.systemPrompt, config: AGENT_CONFIGS.standard };
   }
   
   return { agentType: bestAgent, systemPrompt: AGENT_CONFIGS[bestAgent].systemPrompt, config: AGENT_CONFIGS[bestAgent] };
 }
-
-/* ------------------------------------------------------------------ */
-/* Model resolution                                                   */
-/* ------------------------------------------------------------------ */
 
 export async function resolveModel(requested?: string) {
   const settings = await getAiSettings();
@@ -170,21 +154,16 @@ export async function resolveModel(requested?: string) {
   return { model: requested, settings };
 }
 
-/* ------------------------------------------------------------------ */
-/* Completion                                                         */
-/* ------------------------------------------------------------------ */
+function buildSystemPrompt(settings: Awaited<ReturnType<typeof getAiSettings>>): string {
+  const base = settings.systemPrompt;
+  return settings.personality ? `${base}\n\n${settings.personality}` : base;
+}
 
 export async function runCompletion(input: CompletionInput): Promise<CompletionOutput> {
   const { model, settings } = await resolveModel(input.model);
 
-  /* ---------- Layer 4: capability + mode + agent selection ---------- */
-
-  // Resolve plan lazily — planless calls still work.
   let plan: Awaited<ReturnType<typeof getPlan>> | undefined;
   try {
-    // If the caller sent a plan id on the userId bag it, otherwise skip.
-    // This keeps engine.ts decoupled from the user model; fall through
-    // with undefined plan => effectiveMode returns settings.mode.
     const planId = (input as any).planId as string | undefined;
     if (planId) plan = await getPlan(planId);
   } catch {
@@ -197,30 +176,17 @@ export async function runCompletion(input: CompletionInput): Promise<CompletionO
     ? planCapacity(plan, mode)
     : { maxOutputTokens: settings.maxOutputTokens };
 
-  // Select agent based on user intent and keywords
   const agent = selectAgent(input.messages?.[0]?.content || "", { constraints: input.constraints });
-  
-  // Prepend user constraints if provided, then agent system prompt
   const constraintsPrefix = input.constraints
     ? `CONTRACT: User constraints to follow:\n${input.constraints}\n\n`
     : "";
   const systemPrompt = buildSystemPrompt(settings);
   const finalSystemPrompt = constraintsPrefix + agent.systemPrompt + (settings.personality ? `\n\n${settings.personality}` : "");
 
-  /* ---------- Token reservation ---------- */
-
-  // FIX: the original code subtracted `exempt` (system prompt + personality)
-  // from the raw message estimate, then *also* subtracted the same `exempt`
-  // from the real provider usage. That means the caller gets billed for the
-  // system prompt but the *reservation* never includes it — so under
-  // concurrency you can over-admit requests by the exempt amount.
-  // Correct accounting: measure the FULL prompt the provider will see.
   const messageTokens = estimateMessagesTokens(input.messages);
   const exempt = estimateTokens(`${systemPrompt}`);
   const promptEstimate = Math.max(1, messageTokens + exempt);
 
-  // Red-team tasks tend to need more headroom — use the plan cap, but
-  // still respect an explicit caller maxOutputTokens as an upper bound.
   const desired = Math.min(
     input.maxOutputTokens ?? settings.maxOutputTokens,
     planTokenCap || Number.POSITIVE_INFINITY
@@ -232,9 +198,6 @@ export async function runCompletion(input: CompletionInput): Promise<CompletionO
   try {
     const result = await providerManager.chat({
       messages: [
-        // FIX: prepend the resolved system prompt. Previously the
-        // providerManager.chat() call did NOT receive systemPrompt at all —
-        // that's why settings.systemPrompt had no effect on output.
         { role: "system", content: finalSystemPrompt },
         ...input.messages
       ],
@@ -249,7 +212,7 @@ export async function runCompletion(input: CompletionInput): Promise<CompletionO
             input.onDelta!(t);
           }
         : undefined
-    };
+    });
 
     const estimated = !result.usage;
     const usage = result.usage
