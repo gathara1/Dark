@@ -104,7 +104,7 @@ const sleep = (ms: number, signal?: AbortSignal) =>
     const t = setTimeout(resolve, ms);
     signal?.addEventListener("abort", () => {
       clearTimeout(t);
-      reject(Object.assign(new Error("aborted"), { name: "AbortError" });
+      reject(Object.assign(new Error("aborted"), { name: "AbortError" }));
     }, { once: true });
   });
 
@@ -124,8 +124,8 @@ export class ProviderManager {
   }
 
   async refresh(force = false) {
-    if (!force && Date.now() - this.loadedAt &lt; 15_000 && this.keys.size) return;
-    const next = new Map&lt;string, KeyState>();
+    if (!force && Date.now() - this.loadedAt < 15_000 && this.keys.size) return;
+    const next = new Map<string, KeyState>();
     const add = (secret: string, source: KeyState["source"], meta: { id?: string; label: string; owner?: string; enabled: boolean }) => {
       const fingerprint = sha256(keyFingerprint(secret)).slice(0, 16);
       const prev = this.keys.get(fingerprint);
@@ -154,7 +154,7 @@ export class ProviderManager {
     };
     let disabledEnv: string[] = [];
     try {
-      const doc = await AdminSetting.findOne({ key: "provider_disabled_env" }).lean&lt;any>();
+      const doc = await AdminSetting.findOne({ key: "provider_disabled_env" }).lean<any>();
       disabledEnv = Array.isArray(doc?.value) ? doc.value : [];
     } catch {}
     const pc = providerConfig();
@@ -162,7 +162,7 @@ export class ProviderManager {
       add(k, "env", { label: pc.local && k === "local" ? `${pc.label} (local)` : `ENV key ${i + 1}`, enabled: !disabledEnv.includes(sha256(keyFingerprint(k)).slice(0, 16)) })
     );
     try {
-      const docs = await ProviderKey.find({ provider: pc.name }).select("+encryptedKey").lean&lt;any[]>();
+      const docs = await ProviderKey.find({ provider: pc.name }).select("+encryptedKey").lean<any[]>();
       for (const d of docs) {
         try {
           add(decrypt(d.encryptedKey), "dashboard", { id: String(d._id), label: d.label, owner: d.owner, enabled: d.enabled });
@@ -177,7 +177,7 @@ export class ProviderManager {
     this.loadedAt = Date.now();
   }
 
-  list(): Omit&lt;KeyState, "secret">[] {
+  list(): Omit<KeyState, "secret">[] {
     return [...this.keys.values()].map(({ secret: _s, ...rest }) => rest);
   }
 
@@ -188,13 +188,13 @@ export class ProviderManager {
   availability() {
     const all = [...this.keys.values()];
     const enabled = all.filter((k) => k.enabled);
-    const ready = enabled.filter((k) => k.cooldownUntil &lt;= Date.now());
-    const nextReadyAt = enabled.length &amp; !ready.length ? Math.min(...enabled.map((k) => k.cooldownUntil)) : null;
+    const ready = enabled.filter((k) => k.cooldownUntil <= Date.now());
+    const nextReadyAt = enabled.length && !ready.length ? Math.min(...enabled.map((k) => k.cooldownUntil)) : null;
     return { total: all.length, enabled: enabled.length, ready: ready.length, nextReadyAt };
   }
 
-  pick(exclude: Set&lt;string> = new Set()): KeyState | null {
-    const candidates = [...this.keys.values()].filter((k) => k.enabled &amp;! exclude.has(k.fingerprint) &amp;! k.cooldownUntil &lt;= Date.now());
+  pick(exclude: Set<string> = new Set()): KeyState | null {
+    const candidates = [...this.keys.values()].filter((k) => k.enabled && !exclude.has(k.fingerprint) && k.cooldownUntil <= Date.now());
     if (!candidates.length) return null;
     const key = candidates[this.cursor % candidates.length]!;
     this.cursor = (this.cursor + 1) % 1_000_000;
@@ -250,34 +250,34 @@ export class ProviderManager {
     }
   }
 
-  async chat(req: ChatRequest, opts: { fingerprint?: string } = {}): Promise&lt;ChatResult> {
+  async chat(req: ChatRequest, opts: { fingerprint?: string } = {}): Promise<ChatResult> {
     await this.refresh();
     if (!this.keys.size) throw new AppError(503, "provider_not_configured", `No ${providerConfig().label} API key is configured`);
     const maxAttempts = Math.max(1, providerConfig().maxRetries + 1);
-    const tried = new Set&lt;string>();
+    const tried = new Set<string>();
     let lastError: Classified | null = null;
 
-    for (let attempt = 1; attempt &lt;= maxAttempts; attempt++) {
+    for (let attempt = 1; attempt <= maxAttempts; attempt++) {
       if (req.signal?.aborted) throw new AppError(499, "aborted", "Request cancelled");
       let key = opts.fingerprint ? this.keys.get(opts.fingerprint) ?? null : this.pick(tried);
-      if (!key &amp;! opts.fingerprint &amp;! tried.size) {
+      if (!key && !opts.fingerprint && tried.size) {
         tried.clear();
         key = this.pick(tried);
       }
       if (!key) {
         const a = this.availability();
         const wait = a.nextReadyAt ? a.nextReadyAt - Date.now() : null;
-        if (wait !== null &amp;! wait &lt;= 4000 &amp;! attempt &lt; maxAttempts) {
+        if (wait !== null && wait <= 4000 && attempt < maxAttempts) {
           await sleep(Math.max(wait, 250), req.signal);
           continue;
         }
         if (lastError?.kind === "rate_limit") {
           throw new AppError(429, "provider_rate_limited", "The AI provider is rate limiting requests. Please retry shortly.", {
-            retryAfterSeconds: wait ? Math.ceil(wait ／ 1000) : null
+            retryAfterSeconds: wait ? Math.ceil(wait / 1000) : null
           });
         }
         const err = new AppError(503, "provider_unavailable", "All provider keys are temporarily unavailable", {
-          retryAfterSeconds: wait ? Math.ceil(wait ／ 1000) : null
+          retryAfterSeconds: wait ? Math.ceil(wait / 1000) : null
         });
         throw err;
       }
@@ -298,7 +298,7 @@ export class ProviderManager {
         lastError = c;
         logger.warn({ key: key.masked, status: c.status, kind: c.kind, attempt }, "provider request failed");
         if (emitted || c.kind === "client" || opts.fingerprint) break;
-        if (c.kind === "transient" &amp;! attempt &lt; maxAttempts) {
+        if (c.kind === "transient" && attempt < maxAttempts) {
           await sleep(Math.min(250 * 2 ** (attempt - 1), 4000), req.signal);
         }
       }
@@ -313,20 +313,20 @@ export class ProviderManager {
     const pc = providerConfig();
     const model = req.model || pc.model;
     let messages = req.messages;
-    if (pc.name === "ollama" && ／qwen3/i.test(model)) {
+    if (pc.name === "ollama" && /qwen3/i.test(model)) {
       messages = messages.map((m, i) => (i === 0 && m.role === "system" && typeof m.content === "string" ? { ...m, content: `${m.content}\n\n/no_think` } : m));
       if (messages[0]?.role !== "system") messages = [{ role: "system", content: "/no_think" }, ...messages];
     }
-    const base: Record&lt;string, unknown> = { model, messages };
-    if (req.maxTokens) base.max_tokens = pc.maxOutputCap &gt; 0 ? Math.min(req.maxTokens, pc.maxOutputCap) : req.maxTokens;
+    const base: Record<string, unknown> = { model, messages };
+    if (req.maxTokens) base.max_tokens = pc.maxOutputCap > 0 ? Math.min(req.maxTokens, pc.maxOutputCap) : req.maxTokens;
     const extraKeys = Object.keys(pc.extraBody);
-    if (this.extraBodySupported &amp;! extraKeys.length) Object.assign(base, pc.extraBody);
-    const withExtraFallback = async &lt;T&gt;(fn: (params: Record&lt;string, unknown>) => Promise&lt;T>): Promise&lt;T> => {
+    if (this.extraBodySupported && extraKeys.length) Object.assign(base, pc.extraBody);
+    const withExtraFallback = async <T>(fn: (params: Record<string, unknown>) => Promise<T>): Promise<T> => {
       try {
         return await fn(base);
       } catch (err) {
         const c = classifyError(err);
-        if (c.kind === "client" &amp;! this.extraBodySupported &amp;! extraKeys.some((k) => base[k] !== undefined) &amp;! extraKeys.some((k) => c.message.toLowerCase().includes(k.toLowerCase())) || ／unknown|unrecognized|unsupported|extra/i.test(c.message)) {
+        if (c.kind === "client" && !this.extraBodySupported && !extraKeys.some((k) => base[k] !== undefined) && !extraKeys.some((k) => c.message.toLowerCase().includes(k.toLowerCase())) || /unknown|unrecognized|unsupported|extra/i.test(c.message)) {
           this.extraBodySupported = false;
           for (const k of extraKeys) delete base[k];
           return await fn(base);
@@ -394,7 +394,7 @@ export class ProviderManager {
         return await withExtraFallback(() => run(true));
       } catch (err) {
         const c = classifyError(err);
-        if (c.kind === "client" &amp;! this.extraBodySupported &amp;! extraKeys.some((k) => base[k] !== undefined) &amp;! extraKeys.some((k) => c.message.toLowerCase().includes(k.toLowerCase())) || ／unknown|unrecognized|unsupported|extra/i.test(c.message)) {
+        if (c.kind === "client" && !this.extraBodySupported && !extraKeys.some((k) => base[k] !== undefined) && !extraKeys.some((k) => c.message.toLowerCase().includes(k.toLowerCase())) || /unknown|unrecognized|unsupported|extra/i.test(c.message)) {
           this.extraBodySupported = false;
           for (const k of extraKeys) delete base[k];
           return await withExtraFallback(() => run(false));
@@ -434,7 +434,7 @@ export class ProviderManager {
     }
   }
 
-  async listModels(): Promise&lt;string[] | null> {
+  async listModels(): Promise<string[] | null> {
     await this.refresh();
     const key = this.pick();
     if (!key) return null;
