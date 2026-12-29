@@ -15,6 +15,7 @@ import {
 import { api, formatBytes, formatDate } from "../../lib/api";
 import { useI18n } from "../../lib/i18n";
 import { useToast } from "../../components/Toast";
+import { GithubPush } from "../../components/GithubConnect";
 import { Confirm, Modal } from "../../components/Modal";
 import { downloadVersion } from "../../components/ProjectCard";
 
@@ -306,6 +307,7 @@ export function Workspace() {
         {project.role !== "owner" && <span className="badge accent">{project.role === "viewer" ? t("project.readOnly") : t("project.sharedBy")}</span>}
         {busy && canWrite && <button className="btn sm ghost" onClick={() => api.post(`/api/projects/${id}/cancel`).then(load)}><Square size={12} /> {t("project.cancel")}</button>}
         {showPreviewPane && <button className="btn sm show-md-only" onClick={() => setMobileView(mobileView === "preview" ? "code" : "preview")}><Eye size={14} /> {t("project.preview")}</button>}
+        {project.role === "owner" && <GithubPush projectId={id!} projectName={project.name} />}
         <button className="btn sm hide-xs" onClick={() => setShowVersions(true)}><History size={14} /> {t("project.versions")}</button>
         {latest && (
           <button className="btn sm primary" onClick={() => downloadVersion(id!, latest).catch((e) => toast(errorText(e), "error"))}>
