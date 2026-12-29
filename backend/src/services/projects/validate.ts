@@ -18,6 +18,54 @@ function checkJs(p: string, content: string): string | null {
   return null;
 }
 
+// One bad import stops the whole module graph, leaving a blank or half-loaded page.
+function checkImports(files: { path: string; content: string; encoding?: string }[]): string[] {
+  const issues: string[] = [];
+  const modules = new Map<string, any[]>();
+  const paths = new Set(files.map((f) => f.path));
+  for (const f of files) {
+    if (f.encoding === "base64" || !/\.m?js$/i.test(f.path)) continue;
+    try {
+      modules.set(f.path, (acorn.parse(f.content, { ecmaVersion: "latest", sourceType: "module" }) as any).body);
+    } catch {
+      // Syntax errors are reported by checkJs.
+    }
+  }
+  const exportsOf = (p: string): Set<string> | null => {
+    const names = new Set<string>();
+    for (const n of modules.get(p) ?? []) {
+      if (n.type === "ExportAllDeclaration") return null; // cannot tell without following it
+      if (n.type === "ExportDefaultDeclaration") names.add("default");
+      if (n.type !== "ExportNamedDeclaration") continue;
+      for (const s of n.specifiers) names.add(s.exported.name ?? s.exported.value);
+      if (n.declaration?.id) names.add(n.declaration.id.name);
+      for (const d of n.declaration?.declarations ?? []) {
+        if (d.id.name) names.add(d.id.name);
+        else return null; // destructured export
+      }
+    }
+    return names;
+  };
+  for (const [from, body] of modules) {
+    for (const n of body) {
+      const spec = n.source?.value;
+      if (typeof spec !== "string" || !spec.startsWith(".")) continue;
+      const target = path.posix.normalize(path.posix.join(path.posix.dirname(from), spec));
+      if (!paths.has(target)) {
+        issues.push(`${from}: imports missing file "${spec}"`);
+        continue;
+      }
+      const names = modules.has(target) ? exportsOf(target) : null;
+      if (!names) continue;
+      for (const s of n.specifiers ?? []) {
+        const wanted = s.type === "ImportDefaultSpecifier" ? "default" : s.type === "ImportSpecifier" ? s.imported.name : s.type === "ExportSpecifier" ? s.local.name : null;
+        if (wanted && !names.has(wanted)) issues.push(`${from}: imports "${wanted}" from "${spec}", which does not export it`);
+      }
+    }
+  }
+  return issues;
+}
+
 export function validateProjectFiles(files: { path: string; content: string; encoding?: string }[]): ValidationResult {
   const issues: string[] = [];
   const paths = new Set(files.map((f) => f.path));
@@ -47,6 +95,7 @@ export function validateProjectFiles(files: { path: string; content: string; enc
       issues.push(`${f.path}: contains an incomplete placeholder`);
     }
   }
+  issues.push(...checkImports(files));
   const pkg = files.find((f) => f.path === "package.json");
   if (pkg) {
     try {
