@@ -81,7 +81,7 @@ const schema = z.object({
   AI_WELCOME_MESSAGE: z.string().default("Welcome to Alurb AI. What would you like to create today?"),
   AI_DEFAULT_LANGUAGE: z.enum(["auto", "en", "fr"]).default("auto"),
   AI_MAX_OUTPUT_TOKENS: int(4096),
-  AI_PROJECT_MAX_OUTPUT_TOKENS: int(16000),
+  AI_PROJECT_MAX_OUTPUT_TOKENS: int(32000),
   AI_CONTEXT_MESSAGES: int(24),
 
   AI_PROVIDER: z.string().trim().toLowerCase().default("ollama"),
@@ -153,7 +153,7 @@ const schema = z.object({
   ACME_EMAIL: z.string().optional().default(""),
 
   FREE_TOKEN_LIMIT: int(25000),
-  FREE_TOKEN_RESET_HOURS: int(168),
+  FREE_TOKEN_RESET_HOURS: int(14),
   PRO_TOKEN_LIMIT: int(60000),
   PRO_TOKEN_RESET_HOURS: int(7),
   PREMIUM_TOKEN_LIMIT: int(300000),
