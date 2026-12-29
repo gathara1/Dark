@@ -3,6 +3,30 @@ import { AppError } from "../../lib/errors.js";
 import { logger } from "../../lib/logger.js";
 import { env } from "../../config/env.js";
 import { runCompletion } from "../ai/engine.js";
+
+// A reply that hits the output limit is continued, so long files still arrive whole.
+const MAX_CONTINUATIONS = 6;
+async function completeProject(input: Parameters<typeof runCompletion>[0]): ReturnType<typeof runCompletion> {
+  let out = await runCompletion(input);
+  let text = out.result.content;
+  for (let n = 0; n < MAX_CONTINUATIONS && out.result.finishReason === "length" && text; n++) {
+    // Drop the half-written last line, then ask for everything after what is left.
+    const cut = text.lastIndexOf("\n");
+    if (cut > 0) text = text.slice(0, cut);
+    out = await runCompletion({
+      ...input,
+      messages: [
+        ...input.messages,
+        { role: "assistant", content: text },
+        { role: "user", content: "Your reply was cut off. Continue with the very next line. Do not repeat anything, do not add commentary or code fences, and keep the same file format." },
+      ],
+    });
+    const next = out.result.content;
+    if (!next) break;
+    text += (cut > 0 ? "\n" : "") + next;
+  }
+  return { ...out, result: { ...out.result, content: text } };
+}
 import { buildSystemPrompt } from "../ai/prompt.js";
 import { getAiSettings, getPlan } from "../settings.js";
 import { buildArtifact, refreshProjectStats } from "../artifacts.js";
@@ -175,7 +199,7 @@ async function planProject(
   signal: AbortSignal,
   projectId: string,
 ): Promise<ProjectPlan | null> {
-  const out = await runCompletion({
+  const out = await completeProject({
     userId, feature: "project_plan", via: "app", signal, refId: projectId,
     maxOutputTokens: 6000, temperature: 0.2,
     messages: [
@@ -288,7 +312,7 @@ async function validateAndFix(
 
     try {
       abortIf(signal);
-      const out = await runCompletion({
+      const out = await completeProject({
         userId, feature: "project_fix", via: "app", signal, refId: projectId,
         maxOutputTokens: env().AI_PROJECT_MAX_OUTPUT_TOKENS, temperature: 0.1,
         messages: [
@@ -388,7 +412,7 @@ export async function startGeneration(projectId: string, userId: unknown, reques
             "generating",
           );
 
-          const out = await runCompletion({
+          const out = await completeProject({
             userId, feature: "project_generate", via: "app", signal, refId: projectId,
             maxOutputTokens: env().AI_PROJECT_MAX_OUTPUT_TOKENS, temperature: 0.2,
             messages: [
@@ -415,7 +439,7 @@ ${batch.map((b) => `- ${b.path}: ${b.purpose}`).join("\n")}` },
           if (missing.length) {
             for (const b of missing) {
               abortIf(signal);
-              const one = await runCompletion({
+              const one = await completeProject({
                 userId, feature: "project_generate", via: "app", signal, refId: projectId,
                 maxOutputTokens: env().AI_PROJECT_MAX_OUTPUT_TOKENS, temperature: 0,
                 messages: [
@@ -445,7 +469,7 @@ ${batch.map((b) => `- ${b.path}: ${b.purpose}`).join("\n")}` },
         }
       } else {
         await progress(projectId, "generating", 20, "Generating project files", "generating");
-        const out = await runCompletion({
+        const out = await completeProject({
           userId, feature: "project_generate", via: "app", signal, refId: projectId,
           maxOutputTokens: env().AI_PROJECT_MAX_OUTPUT_TOKENS, temperature: 0.2,
           messages: [
@@ -531,7 +555,7 @@ export async function startEdit(projectId: string, userId: unknown, instruction:
       let selected = files;
       if (totalChars > 70_000) {
         await progress(projectId, "inspecting", 15, "Selecting relevant files", "inspecting");
-        const pick = await runCompletion({
+        const pick = await completeProject({
           userId, feature: "project_edit", via: "app", signal, refId: projectId,
           maxOutputTokens: 800, temperature: 0,
           messages: [
@@ -554,7 +578,7 @@ Reply ONLY with JSON {"files": string[]} listing up to 15 existing files that mu
       abortIf(signal);
       await progress(projectId, "editing", 35, "Applying targeted changes", "editing");
 
-      const requestEdit = (reminder: string) => runCompletion({
+      const requestEdit = (reminder: string) => completeProject({
         userId, feature: "project_edit", via: "app", signal, refId: projectId,
         maxOutputTokens: env().AI_PROJECT_MAX_OUTPUT_TOKENS, temperature: reminder ? 0 : 0.2,
         messages: [
