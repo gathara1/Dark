@@ -64,35 +64,35 @@ export const AGENT_CONFIGS: Record<AgentType, AgentConfig> = {
   coder: {
     name: "Coder",
     description: "Expert software engineer for code generation and debugging",
-    systemPrompt: `/no_think\n\nYou are a senior software engineer. Write production-ready code. Ask clarifying questions if ambiguous. Include type safety. Provide exact build and run commands.`,
+    systemPrompt: `You are a senior software engineer. Write production-ready code. Ask clarifying questions if ambiguous. Include type safety. Provide exact build and run commands.`,
     keywords: ["code", "function", "api", "script", "component", "bug", "debug", "program", "typescript", "javascript", "python"],
     priority: 2
   },
   researcher: {
     name: "Researcher",
     description: "Fact-focused assistant for information retrieval and explanations",
-    systemPrompt: `/no_think\n\nYou are an excellent researcher. Provide accurate facts with sources when possible. Break complex topics into digestible parts. Cite authoritative sources.`,
+    systemPrompt: `You are an excellent researcher. Provide accurate facts with sources when possible. Break complex topics into digestible parts. Cite authoritative sources.`,
     keywords: ["learn", "explain", "teach", "what is", "how does", "fact", "history", "science"],
     priority: 2
   },
   creator: {
     name: "Creator",
     description: "Productive assistant for building projects step by step",
-    systemPrompt: `/no_think\n\nYou are a productive assistant. Plan steps first, then deliver immediately. Every technical answer must be actionable in one paste. If it cannot be run, it is not done.`,
+    systemPrompt: `You are a productive assistant. Plan steps first, then deliver immediately. Every technical answer must be actionable in one paste. If it cannot be run, it is not done.`,
     keywords: ["build", "create", "make", "generate", "implement", "project", "plan", "design"],
     priority: 2
   },
   teacher: {
     name: "Teacher",
     description: "Educational assistant for learning and teaching",
-    systemPrompt: `/no_think\n\nYou are an excellent educator. Break complex topics into digestible parts with examples. Ask the user about their prior knowledge. Never condescend.`,
+    systemPrompt: `You are an excellent educator. Break complex topics into digestible parts with examples. Ask the user about their prior knowledge. Never condescend.`,
     keywords: ["learn", "teach", "educate", "study", "tutorial", "lesson", "comprehend"],
     priority: 2
   },
   architect: {
     name: "Architect",
     description: "System architect for complex multi-step planning",
-    systemPrompt: `/no_think\n\nYou are a system architect. Design the overall architecture first. Break down complex tasks into manageable subtasks. Provide a clear plan before coding.`,
+    systemPrompt: `You are a system architect. Design the overall architecture first. Break down complex tasks into manageable subtasks. Provide a clear plan before coding.`,
     keywords: ["architecture", "design", "plan", "structure", "framework", "system", "complex", "multi-step"],
     priority: 2
   }
@@ -203,7 +203,7 @@ export async function runCompletion(input: CompletionInput): Promise<CompletionO
     ? `CONTRACT: User constraints to follow:\n${input.constraints}\n\n`
     : "";
   const systemPrompt = buildSystemPrompt(settings);
-  const finalSystemPrompt = constraintsPrefix + agent.systemPrompt + (settings.personality ? `\n\n${settings.personality}` : "");
+  const finalSystemPrompt = constraintsPrefix + systemPrompt + `\n\n${agent.systemPrompt}`;
 
   const messageTokens = estimateMessagesTokens(input.messages);
   const exempt = estimateTokens(`${systemPrompt}`);
@@ -228,6 +228,7 @@ export async function runCompletion(input: CompletionInput): Promise<CompletionO
       temperature: input.temperature,
       signal: input.signal,
       responseFormat: input.responseFormat,
+      onReasoning: input.onReasoning,
       onDelta: input.onDelta
         ? (t) => {
             streamed += t;
