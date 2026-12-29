@@ -26,6 +26,7 @@ interface Msg {
   id: string;
   role: "user" | "assistant";
   content: string;
+  reasoning?: string;
   attachments: Attachment[];
   status: "complete" | "streaming" | "stopped" | "error";
   error?: string | null;
@@ -37,10 +38,10 @@ interface Msg {
 }
 
 function AttIcon({ kind }: { kind: string }) {
-  if (kind === "image") return &lt;ImageIcon size={14} ／>;
-  if (kind === "zip") return &lt;FileArchive size={14} ／>;
-  if (kind === "code") return &lt;FileCode2 size={14} ／>;
-  return &lt;FileText size={14} ／>;
+  if (kind === "image") return <ImageIcon size={14} />;
+  if (kind === "zip") return <FileArchive size={14} />;
+  if (kind === "code") return <FileCode2 size={14} />;
+  return <FileText size={14} />;
 }
 
 function AttachmentView({ a }: { a: Attachment }) {
@@ -49,17 +50,17 @@ function AttachmentView({ a }: { a: Attachment }) {
   const toast = useToast();
   if (a.kind === "image") {
     return (
-      &lt;a className="att att-thumb" href={`/api/files/${a.fileId}/content`} target="_blank" rel="noreferrer">
-        &lt;img src={`/api/files/${a.fileId}/content`} alt={a.name} loading="lazy" ／>
-      &lt;/a>
+      <a className="att att-thumb" href={`/api/files/${a.fileId}/content`} target="_blank" rel="noreferrer">
+        <img src={`/api/files/${a.fileId}/content`} alt={a.name} loading="lazy" />
+      </a>
     );
   }
   return (
-    &lt;div className="att">
-      &lt;AttIcon kind={a.kind} ／>
-      &lt;span className="truncate">{a.name}&lt;/span>
+    <div className="att">
+      <AttIcon kind={a.kind} />
+      <span className="truncate">{a.name}</span>
       {a.kind === "zip" && (
-        &lt;button
+        <button
           className="link"
           style={{ fontSize: 12, whiteSpace: "nowrap" }}
           onClick={async () => {
@@ -70,14 +71,16 @@ function AttachmentView({ a }: { a: Attachment }) {
               toast(errorText(e), "error");
             }
           }}
-        >&lt;FolderOpen size={12} style={{ display: "inline", verticalAlign: -2 }} ／>{t("chat.importZip")}&lt;/button>
-      )&gt;
-    &lt;/div>
+        >
+          <FolderOpen size={12} style={{ display: "inline", verticalAlign: -2 }} /> {t("chat.importZip")}
+        </button>
+      )}
+    </div>
   );
 }
 
 function speak(text: string, locale: string, onEnd: () => void) {
-  const clean = text.replace(/```[\s\S]*?```/g, " ").replace(/[#*_`&gt;|-]/g, " ");
+  const clean = text.replace(/```[\s\S]*?```/g, " ").replace(/[#*_`>|-]/g, " ");
   const u = new SpeechSynthesisUtterance(clean.slice(0, 6000));
   u.lang = locale === "fr" ? "fr-FR" : "en-US";
   u.onend = onEnd;
@@ -114,87 +117,94 @@ function MessageView({
   };
   if (m.role === "user") {
     return (
-      &lt;div className="msg user">
-        &lt;div className="msg-body">
-          {m.attachments.length &gt; 0 && (
-            &lt;div className="attachments">
+      <div className="msg user">
+        <div className="msg-body">
+          {m.attachments.length > 0 && (
+            <div className="attachments">
               {m.attachments.map((a) => (
-                &lt;AttachmentView key={a.fileId} a={a} ／&gt;
+                <AttachmentView key={a.fileId} a={a} />
               ))}
-            &lt;/div>
+            </div>
           )}
           {editing ? (
-            &lt;div className="stack" style={{ minWidth: "min(560px, 80vw)" }}>
-              &lt;textarea className="textarea" value={draft} onChange={(e) => setDraft(e.target.value)} autoFocus ／&gt;
-              &lt;div className="row" style={{ justifyContent: "flex-end" }}>
-                &lt;button className="btn sm ghost" onClick={() => setEditing(false)}>{t("common.cancel")}&lt;/button>
-                &lt;button
+            <div className="stack" style={{ minWidth: "min(560px, 80vw)" }}>
+              <textarea className="textarea" value={draft} onChange={(e) => setDraft(e.target.value)} autoFocus />
+              <div className="row" style={{ justifyContent: "flex-end" }}>
+                <button className="btn sm ghost" onClick={() => setEditing(false)}>{t("common.cancel")}</button>
+                <button
                   className="btn sm primary"
                   disabled={!draft.trim() || busy}
                   onClick={() => {
                     setEditing(false);
                     onEdit(m.id, draft.trim());
-                  }}&gt;
+                  }}
+                >
                   {t("chat.saveSend")}
-                &lt;/button>
-                &lt;/div>
-              &lt;/div>
-            ) : (
-              m.content &amp;&amp; &lt;div className="bubble">{m.content}&lt;/div>
-            )}
-          {!editing &amp;&amp; (
-            &lt;div className="msg-actions">
-              &lt;button className="icon-btn" onClick={copy} title={t("chat.copy")} aria-label={t("chat.copy")}&gt;&lt;Copy size={15} ／&gt;&lt;/button&gt;
-              {!m.id.startsWith("tmp-") &amp;&amp; (
-                &lt;button className="icon-btn" onClick={() => { setDraft(m.content); setEditing(true); }} disabled={busy} title={t("chat.edit")} aria-label={t("chat.edit")}&gt;
-                  &lt;Pencil size={15} ／&gt;
-                &lt;/button&gt;
-              )}
-            &lt;/div>
+                </button>
+              </div>
+            </div>
+          ) : (
+            m.content && <div className="bubble">{m.content}</div>
           )}
-        &lt;/div>
-      &lt;/div>
+          {!editing && (
+            <div className="msg-actions">
+              <button className="icon-btn" onClick={copy} title={t("chat.copy")} aria-label={t("chat.copy")}><Copy size={15} /></button>
+              {!m.id.startsWith("tmp-") && (
+                <button className="icon-btn" onClick={() => { setDraft(m.content); setEditing(true); }} disabled={busy} title={t("chat.edit")} aria-label={t("chat.edit")}>
+                  <Pencil size={15} />
+                </button>
+              )}
+            </div>
+          )}
+        </div>
+      </div>
     );
   }
   const streaming = m.status === "streaming";
   return (
-    &lt;div className="msg">
-      &lt;img className="msg-ai-avatar mark" src="/alurb-mark.svg" alt="" ／&gt;
-      &lt;div className="msg-body">
-        {streaming &amp;&amp; !m.content ? (
-          &lt;div className="typing" aria-label={t("chat.thinking")}&gt;&lt;i ／&gt;&lt;i ／&gt;&lt;i ／&gt;&lt;/div&gt;
+    <div className="msg">
+      <img className="msg-ai-avatar mark" src="/alurb-mark.svg" alt="" />
+      <div className="msg-body">
+        {m.reasoning && (
+          <details className="thought">
+            <summary>{streaming && !m.content ? t("chat.thinking") : t("chat.thought")}</summary>
+            <div className="thought-body">{m.reasoning}</div>
+          </details>
+        )}
+        {streaming && !m.content && !m.reasoning ? (
+          <div className="typing" aria-label={t("chat.thinking")}><i /><i /><i /></div>
         ) : (
-          &lt;div className={streaming ? "cursor-host" : ""}&gt;
-            &lt;Markdown text={m.content + (streaming ? " ▍" : "")} ／&gt;
-          &lt;/div>
+          <div className={streaming ? "cursor-host" : ""}>
+            <Markdown text={m.content + (streaming ? " ▍" : "")} />
+          </div>
         )}
-        {project && &lt;ProjectCard initial={project} onUpdate={onProjectUpdate} ／&gt;}
-        {m.status === "stopped" &amp;&amp; &lt;div className="dim" style={{ fontSize: 12.5, marginTop: 6 }}>{t("chat.stopped")}&lt;/div&gt;}
-        {m.status === "error" &amp;&amp; m.error === "insufficient_tokens" && &lt;UpgradeCard ／&gt;}
-        {m.status === "error" &amp;&amp; m.error !== "insufficient_tokens" &amp;&amp; (
-          &lt;div className="alert error msg-error">
-            &lt;AlertTriangle size={16} ／&gt;
-            &lt;div className="grow">
+        {project && <ProjectCard initial={project} onUpdate={onProjectUpdate} />}
+        {m.status === "stopped" && <div className="dim" style={{ fontSize: 12.5, marginTop: 6 }}>{t("chat.stopped")}</div>}
+        {m.status === "error" && m.error === "insufficient_tokens" && <UpgradeCard />}
+        {m.status === "error" && m.error !== "insufficient_tokens" && (
+          <div className="alert error msg-error">
+            <AlertTriangle size={16} />
+            <div className="grow">
               {m.errorMessage || t("err.generic")}
-            &lt;/div&gt;
-          &lt;/div&gt;
+            </div>
+          </div>
         )}
-        {!streaming &amp;&amp; (
-          &lt;div className="msg-actions">
-            {m.content &amp;&amp; &lt;button className="icon-btn" onClick={copy} title={t("chat.copy")} aria-label={t("chat.copy")}&gt;&lt;Copy size={15} ／&gt;&lt;/button&gt;}
-            {last && !m.id.startsWith("tmp-") &amp;&amp; (
-              &lt;button className="icon-btn" onClick={() => onRegenerate(m.id)} disabled={busy} title={t("chat.regenerate")} aria-label={t("chat.regenerate")}&gt;
-                &lt;RefreshCw size={15} ／&gt;
-              &lt;/button&gt;
-            )} &lt;/button&gt;
-            {m.content && !m.id.startsWith("tmp-") &amp;&amp; (
-              &lt;&gt;
-                &lt;button className={`icon-btn ${feedback === "up" ? "active" : ""}`} onClick={() => sendFeedback("up")} title={t("chat.goodResponse")} aria-label={t("chat.goodResponse")}&gt;&lt;ThumbsUp size={15} ／&gt;&lt;/button&gt;
-                &lt;button className={`icon-btn ${feedback === "down" ? "active" : ""}`} onClick={() => sendFeedback("down")} title={t("chat.badResponse")} aria-label={t("chat.badResponse")}>&lt;ThumbsDown size={15} ／&gt;&lt;/button&gt;
-              &lt;/&gt;
+        {!streaming && (
+          <div className="msg-actions">
+            {m.content && <button className="icon-btn" onClick={copy} title={t("chat.copy")} aria-label={t("chat.copy")}><Copy size={15} /></button>}
+            {last && !m.id.startsWith("tmp-") && (
+              <button className="icon-btn" onClick={() => onRegenerate(m.id)} disabled={busy} title={t("chat.regenerate")} aria-label={t("chat.regenerate")}>
+                <RefreshCw size={15} />
+              </button>
             )}
-            {m.content && "speechSynthesis" in window &amp;&amp; (
-              &lt;button
+            {m.content && !m.id.startsWith("tmp-") && (
+              <>
+                <button className={`icon-btn ${feedback === "up" ? "active" : ""}`} onClick={() => sendFeedback("up")} title={t("chat.goodResponse")} aria-label={t("chat.goodResponse")}><ThumbsUp size={15} /></button>
+                <button className={`icon-btn ${feedback === "down" ? "active" : ""}`} onClick={() => sendFeedback("down")} title={t("chat.badResponse")} aria-label={t("chat.badResponse")}><ThumbsDown size={15} /></button>
+              </>
+            )}
+            {m.content && "speechSynthesis" in window && (
+              <button
                 className="icon-btn"
                 title={speaking ? t("chat.stopReading") : t("chat.readAloud")}
                 aria-label={speaking ? t("chat.stopReading") : t("chat.readAloud")}
@@ -206,19 +216,20 @@ function MessageView({
                     setSpeaking(true);
                     speak(m.content, locale, () => setSpeaking(false));
                   }
-                }}&gt;
-                {speaking ? &lt;VolumeX size={15} ／&gt; : &lt;Volume2 size={15} ／&gt;}
-              &lt;/button&gt;
-            )}&gt;
-            {m.usage &amp;&amp; m.usage.totalTokens &gt; 0 &amp;&amp; (
-              &lt;span className="msg-meta mono">{t("chat.usage", { n: formatNumber(m.usage.totalTokens, locale) })}{m.usage.estimated ? " ~" : ""}&lt;/span&gt;
-            )}&gt;
-          &lt;/div&gt;
-        )}&gt;
-      &lt;/div&gt;
-    );
-  }
-});
+                }}
+              >
+                {speaking ? <VolumeX size={15} /> : <Volume2 size={15} />}
+              </button>
+            )}
+            {m.usage && m.usage.totalTokens > 0 && (
+              <span className="msg-meta mono">{t("chat.usage", { n: formatNumber(m.usage.totalTokens, locale) })}{m.usage.estimated ? " ~" : ""}</span>
+            )}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
 
 interface Pending {
   id: string;
@@ -234,23 +245,23 @@ export function ChatPage({ security: securityOnly = false }: { security?: boolea
   const { user, config, plan, balance, setBalance, refreshBalance } = useSession();
   const { upsert, reload } = useConversations();
   const toast = useToast();
-  const [messages, setMessages] = useState&lt;Msg[]>([]);
-  const [projects, setProjects] = useState&lt;Record&lt;string, ProjectSummary>>({});
+  const [messages, setMessages] = useState<Msg[]>([]);
+  const [projects, setProjects] = useState<Record<string, ProjectSummary>>({});
   const [loading, setLoading] = useState(false);
   const [input, setInput] = useState("");
-  const [files, setFiles] = useState&lt;Pending[]>([]);
+  const [files, setFiles] = useState<Pending[]>([]);
   const [busy, setBusy] = useState(false);
   const [build, setBuild] = useState(false);
   const [security, setSecurity] = useState(securityOnly);
-  const [model, setModel] = useState&lt;string&gt;("");
-  const [recording, setRecording] = useState&lt;MediaRecorder | null>(null);
+  const [model, setModel] = useState<string>("");
+  const [recording, setRecording] = useState<MediaRecorder | null>(null);
   const [transcribing, setTranscribing] = useState(false);
-  const abortRef = useRef&lt;AbortController | null>(null);
-  const skipLoad = useRef&lt;string | null>(null);
-  const threadRef = useRef&lt;HTMLDivElement>(null);
+  const abortRef = useRef<AbortController | null>(null);
+  const skipLoad = useRef<string | null>(null);
+  const threadRef = useRef<HTMLDivElement>(null);
   const stick = useRef(true);
-  const taRef = useRef&lt;HTMLTextAreaElement>(null);
-  const fileRef = useRef&lt;HTMLInputElement>(null);
+  const taRef = useRef<HTMLTextAreaElement>(null);
+  const fileRef = useRef<HTMLInputElement>(null);
 
   const load = useCallback(async (cid: string) => {
     setLoading(true);
@@ -260,7 +271,7 @@ export function ChatPage({ security: securityOnly = false }: { security?: boolea
       setSecurity(r.conversation?.mode === "security");
       setProjects(Object.fromEntries(r.projects.map((p: any) => [p.id, p])));
     } catch (e) {
-      if (e instanceof ApiError &amp;&amp; e.status === 404) navigate("/app", { replace: true });
+      if (e instanceof ApiError && e.status === 404) navigate("/app", { replace: true });
       else toast(errorText(e), "error");
     } finally {
       setLoading(false);
@@ -268,7 +279,7 @@ export function ChatPage({ security: securityOnly = false }: { security?: boolea
   }, [navigate, toast, errorText]);
 
   useEffect(() => {
-    if (id &amp;&amp; skipLoad.current === id) {
+    if (id && skipLoad.current === id) {
       skipLoad.current = null;
       return;
     }
@@ -285,7 +296,7 @@ export function ChatPage({ security: securityOnly = false }: { security?: boolea
 
   useLayoutEffect(() => {
     const el = threadRef.current;
-    if (el &amp;&amp; stick.current) el.scrollTop = el.scrollHeight;
+    if (el && stick.current) el.scrollTop = el.scrollHeight;
   }, [messages]);
 
   useEffect(() => {
@@ -297,7 +308,7 @@ export function ChatPage({ security: securityOnly = false }: { security?: boolea
 
   const onScroll = () => {
     const el = threadRef.current;
-    if (el) stick.current = el.scrollHeight - el.scrollTop - el.clientHeight &lt; 80;
+    if (el) stick.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80;
   };
 
   const runStream = async (url: string, body: unknown, assistantTmpId: string, cid: string) => {
@@ -317,6 +328,8 @@ export function ChatPage({ security: securityOnly = false }: { security?: boolea
               setMessages((ms) => ms.map((m) => (m.id === assistantTmpId ? { ...m, id: realId } : m)));
             } else if (ev === "delta") {
               setMessages((ms) => ms.map((m) => (m.id === realId ? { ...m, content: m.content + data.text } : m)));
+            } else if (ev === "reasoning") {
+              setMessages((ms) => ms.map((m) => (m.id === realId ? { ...m, reasoning: (m.reasoning || "") + data.text } : m)));
             } else if (ev === "done") {
               setMessages((ms) => ms.map((m) => (m.id === realId ? { ...m, status: "complete", usage: data.usage, model: data.model } : m)));
               if (data.balance) setBalance(data.balance);
@@ -330,7 +343,7 @@ export function ChatPage({ security: securityOnly = false }: { security?: boolea
       );
     } catch (e) {
       if ((e as Error).name === "AbortError") {
-        setMessages((ms) => ms.map((m) => (m.id === realId &amp;&amp; m.status === "streaming" ? { ...m, status: "stopped" } : m)));
+        setMessages((ms) => ms.map((m) => (m.id === realId && m.status === "streaming" ? { ...m, status: "stopped" } : m)));
       } else {
         setMessages((ms) => ms.map((m) => (m.id === realId ? { ...m, status: "error", error: (e as ApiError).code, errorMessage: errorText(e) } : m)));
       }
@@ -356,19 +369,19 @@ export function ChatPage({ security: securityOnly = false }: { security?: boolea
   const send = async (textArg?: string) => {
     const text = (textArg ?? input).trim();
     const ready = files.filter((f) => !f.uploading);
-    if ((!text &amp;&amp; !ready.length) || busy || files.some((f) => f.uploading)) return;
+    if ((!text && !ready.length) || busy || files.some((f) => f.uploading)) return;
     if (build) {
-      if (text.length &lt; 8) return;
-      ／/ Continue the project already started in this chat instead of creating a new one.
+      if (text.length < 8) return;
+      // Continue the project already started in this chat instead of creating a new one.
       const lastProjectId = [...messages].reverse().find((m) => m.projectId)?.projectId;
       const current = lastProjectId ? projects[lastProjectId] : undefined;
-      if (current &amp;&amp; (current.status === "planning" || current.status === "generating" || current.running)) {
+      if (current && (current.status === "planning" || current.status === "generating" || current.running)) {
         toast(t("err.project_busy"), "info");
         return;
       }
       setBusy(true);
       try {
-        if (id &amp;&amp; current &amp;&amp; current.fileCount &gt; 0) {
+        if (id && current && current.fileCount > 0) {
           await api.post(`/api/projects/${current.id}/edit`, { instruction: text, language: user?.preferences.aiLanguage });
           setInput("");
           await load(id);
@@ -434,7 +447,7 @@ export function ChatPage({ security: securityOnly = false }: { security?: boolea
     if (!list) return;
     for (const file of Array.from(list).slice(0, 10)) {
       const tmp = `up-${Math.random()}`;
-      const kind = file.type.startsWith("image/") ? "image" : ／\.zip$/i.test(file.name) ? "zip" : ／\.(pdf|txt|md)$/i.test(file.name) ? "document" : "code";
+      const kind = file.type.startsWith("image/") ? "image" : /\.zip$/i.test(file.name) ? "zip" : /\.(pdf|txt|md)$/i.test(file.name) ? "document" : "code";
       setFiles((f) => [...f, { id: tmp, name: file.name, kind, uploading: true }]);
       try {
         const r = await api.upload("/api/files", "file", file, file.name);
@@ -470,7 +483,7 @@ export function ChatPage({ security: securityOnly = false }: { security?: boolea
         stream.getTracks().forEach((tr) => tr.stop());
         setRecording(null);
         const blob = new Blob(chunks, { type: rec.mimeType || "audio/webm" });
-        if (blob.size &lt; 1000) return;
+        if (blob.size < 1000) return;
         setTranscribing(true);
         try {
           const ext = blob.type.includes("mp4") ? "m4a" : blob.type.includes("ogg") ? "ogg" : "webm";
@@ -494,7 +507,7 @@ export function ChatPage({ security: securityOnly = false }: { security?: boolea
   const icons = [Layers, Code2, Bug, Sparkles];
   const rawSuggestions = (config?.ai.suggestions?.[locale] || []).filter(Boolean);
   const suggestions = (rawSuggestions.length ? rawSuggestions : [`build: ${t("chat.suggest1")}`, t("chat.suggest2"), t("chat.suggest3"), t("chat.suggest4")]).map((s, i) => {
-    const build = ／^build:\s*/i.test(s);
+    const build = /^build:\s*/i.test(s);
     return { icon: build ? Hammer : icons[i % icons.length]!, text: s.replace(/^build:\s*/i, ""), build };
   });
   const welcomeTitle = (locale === "fr" ? config?.ai.welcomeMessageFr : config?.ai.welcomeMessage) || config?.ai.welcomeMessage;
@@ -505,121 +518,121 @@ export function ChatPage({ security: securityOnly = false }: { security?: boolea
   const shownSuggestions = security ? secSuggestions : suggestions;
 
   return (
-    &lt;div className="chat">
-      &lt;div className="thread" ref={threadRef} onScroll={onScroll}>
+    <div className="chat">
+      <div className="thread" ref={threadRef} onScroll={onScroll}>
         {!id && messages.length === 0 ? (
-          &lt;div className="welcome">
-            &lt;Mark size={56} ／&gt;
-            &lt;h1 style={{ marginTop: 20 }}>{security ? t("sec.title") : welcomeTitle}&lt;/h1&gt;
-            {security ? &lt;p&gt;{t("sec.subtitle")}&lt;/p&gt; : welcomeSub && &lt;p&gt;{welcomeSub}&lt;/p&gt;}
-            &lt;div className="suggestions">
+          <div className="welcome">
+            <Mark size={56} />
+            <h1 style={{ marginTop: 20 }}>{security ? t("sec.title") : welcomeTitle}</h1>
+            {security ? <p>{t("sec.subtitle")}</p> : welcomeSub && <p>{welcomeSub}</p>}
+            <div className="suggestions">
               {shownSuggestions.map((s) => (
-                &lt;button
+                <button
                   key={s.text}
                   className="suggestion"
                   onClick={() => {
                     setInput(s.text);
                     if (s.build) setBuild(true);
                     taRef.current?.focus();
-                  }}&gt;
-                  &lt;s.icon size={16} ／&gt;
-                  &lt;span&gt;s.text&lt;/span&gt;
-                &lt;/button&gt;
+                  }}
+                >
+                  <s.icon size={16} />
+                  <span>{s.text}</span>
+                </button>
               ))}
-            &lt;/div&gt;
-          &lt;/div&gt;
+            </div>
+          </div>
         ) : (
-          &lt;div className="thread-inner">
+          <div className="thread-inner">
             {loading && messages.length === 0
-              ? [1, 2, 3].map((i) => &lt;div key={i} className="skeleton" style={{ height: 18, width: `${90 - i * 15}%`, margin: "18px 0" }} ／&gt;)
+              ? [1, 2, 3].map((i) => <div key={i} className="skeleton" style={{ height: 18, width: `${90 - i * 15}%`, margin: "18px 0" }} />)
               : messages.map((m) => (
-                  &lt;MessageView
+                  <MessageView
                     key={m.id}
                     m={m}
                     last={m.id === lastAssistant?.id}
                     busy={busy}
                     onRegenerate={regenerate}
                     onEdit={editAndResend}
-                    project={m.projectId &amp;&amp; m.role === "assistant" ? projects[m.projectId] : undefined}
-                    onProjectUpdate={() => id &amp;&amp; load(id)}
-                  ／&gt;
+                    project={m.projectId && m.role === "assistant" ? projects[m.projectId] : undefined}
+                    onProjectUpdate={() => id && load(id)}
+                  />
                 ))}
             {Object.values(projects)
-              .filter((p) => !messages.some((m) => m.role === "assistant" &amp;&amp; m.projectId === p.id))
+              .filter((p) => !messages.some((m) => m.role === "assistant" && m.projectId === p.id))
               .map((p) => (
-                &lt;div className="msg" key={p.id}&gt;
-                  &lt;img className="msg-ai-avatar mark" src="/alurb-mark.svg" alt="" ／&gt;
-                  &lt;div className="msg-body">
-                    &lt;ProjectCard initial={p} onUpdate={() => id &amp;&amp; load(id)} ／&gt;
-                  &lt;/div&gt;
-                &lt;/div&gt;
+                <div className="msg" key={p.id}>
+                  <img className="msg-ai-avatar mark" src="/alurb-mark.svg" alt="" />
+                  <div className="msg-body">
+                    <ProjectCard initial={p} onUpdate={() => id && load(id)} />
+                  </div>
+                </div>
               ))}
-          &lt;/div&gt;
-        )}&gt;
-      &lt;/div&gt;
-      &lt;div className="composer-wrap">
-        {balance &amp;&amp; balance.remaining &lt; Math.max(1500, balance.total * 0.05) &amp;&amp; &lt;UpgradeCard compact ／&gt;}
-        &lt;div className={`composer ${build ? "build" : ""}`}&gt;
-          {files.length &gt; 0 &amp;&amp; (
-            &lt;div className="composer-files">
+          </div>
+        )}
+      </div>
+      <div className="composer-wrap">
+        {balance && balance.remaining < Math.max(1500, balance.total * 0.05) && <UpgradeCard compact />}
+        <div className={`composer ${build ? "build" : ""}`}>
+          {files.length > 0 && (
+            <div className="composer-files">
               {files.map((f) => (
-                &lt;span key={f.id} className="chip">
-                  {f.uploading ? &lt;Loader2 size={13} className="spin" ／&gt; : &lt;AttIcon kind={f.kind} ／&gt;}
-                  &lt;span className="truncate">{f.name}&lt;/span&gt;
-                  &lt;button onClick={() => setFiles((l) => l.filter((x) => x.id !== f.id))} aria-label={t("common.delete")}&gt;
-                    &lt;X size={12} ／&gt;
-                  &lt;/button&gt;
-                &lt;/span&gt;
+                <span key={f.id} className="chip">
+                  {f.uploading ? <Loader2 size={13} className="spin" /> : <AttIcon kind={f.kind} />}
+                  <span className="truncate">{f.name}</span>
+                  <button onClick={() => setFiles((l) => l.filter((x) => x.id !== f.id))} aria-label={t("common.delete")}>
+                    <X size={12} />
+                  </button>
+                </span>
               ))}
-            &lt;/div&gt;
-          )}&gt;
-          &lt;textarea
+            </div>
+          )}
+          <textarea
             ref={taRef}
             rows={1}
             value={input}
             placeholder={recording ? t("chat.recording") : transcribing ? t("chat.transcribing") : placeholder}
-            onChange={(e) =&gt; setInput(e.target.value)}
+            onChange={(e) => setInput(e.target.value)}
             onKeyDown={(e) => {
-              if (e.key === "Enter" &amp;&amp; !e.shiftKey &amp;&amp; !e.nativeEvent.isComposing &amp;&amp; window.matchMedia("(pointer: fine)").matches) {
+              if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing && window.matchMedia("(pointer: fine)").matches) {
                 e.preventDefault();
                 void send();
-              }}
-            }
+              }
+            }}
             aria-label={placeholder}
-          ／&gt;
-          &lt;div className="composer-bar">
-            &lt;input ref={fileRef} type="file" multiple hidden accept=".png,.jpg,.jpeg,.webp,.pdf,.txt,.md,.zip,.js,.mjs,.cjs,.jsx,.ts,.tsx,.json,.html,.css,.scss,.py,.java,.go,.rs,.php,.rb,.c,.cpp,.h,.cs,.sql,.yml,.yaml,.sh,.vue,.svelte,.xml,.csv" onChange={(e) => onPickFiles(e.target.files)} ／&gt;
-            &lt;button className="icon-btn" onClick={() => fileRef.current?.click()} title={`${t("chat.attach")} — ${t("chat.attachmentKinds")}`} aria-label={t("chat.attach")} disabled={build}&gt;
-              &lt;Paperclip size={18} ／&gt;
-            &lt;/button&gt;
-            &lt;button className={`icon-btn ${recording ? "rec" : ""}`} onClick={toggleRecording} title={config?.voice.transcription ? t("chat.voice") : t("chat.voiceUnavailable")} aria-label={t("chat.voice")} disabled={transcribing}&gt;
-              {transcribing ? &lt;Loader2 size={18} className="spin" ／&gt; : &lt;Mic size={18} ／&gt;}
-            &lt;/button&gt;
-            {!security &amp;&amp; &lt;button className={`toggle-chip ${build ? "on" : ""}`} onClick={() => setBuild((b) => !b)} title={t("chat.buildModeHint")} aria-pressed={build}&gt;
-              &lt;Hammer size={14} ／&gt; {t("chat.buildMode")}&lt;/button&gt;
-            }&lt;/div&gt;
-            &lt;div className="grow" ／&gt;
-            {models.length &gt; 1 &amp;&amp; (
-              &lt;select className="model-select" value={model || config?.ai.model} onChange={(e) => setModel(e.target.value)} aria-label="Model"
-&gt;                {models.map((m) => (
-                  &lt;option key={m} value={m}&gt;{m}&lt;/option&gt;
-                ))}&gt;
-              &lt;/select&gt;
-            )}&gt;
-            {busy &amp;! build ? (
-              &lt;button className="send stop" onClick={stop} aria-label={t("chat.stop")} title={t("chat.stop")}&gt;
-                &lt;Square size={14} fill="currentColor" ／&gt;
-              &lt;/button&gt;
+          />
+          <div className="composer-bar">
+            <input ref={fileRef} type="file" multiple hidden accept=".png,.jpg,.jpeg,.webp,.pdf,.txt,.md,.zip,.js,.mjs,.cjs,.jsx,.ts,.tsx,.json,.html,.css,.scss,.py,.java,.go,.rs,.php,.rb,.c,.cpp,.h,.cs,.sql,.yml,.yaml,.sh,.vue,.svelte,.xml,.csv" onChange={(e) => onPickFiles(e.target.files)} />
+            <button className="icon-btn" onClick={() => fileRef.current?.click()} title={`${t("chat.attach")} — ${t("chat.attachmentKinds")}`} aria-label={t("chat.attach")} disabled={build}>
+              <Paperclip size={18} />
+            </button>
+            <button className={`icon-btn ${recording ? "rec" : ""}`} onClick={toggleRecording} title={config?.voice.transcription ? t("chat.voice") : t("chat.voiceUnavailable")} aria-label={t("chat.voice")} disabled={transcribing}>
+              {transcribing ? <Loader2 size={18} className="spin" /> : <Mic size={18} />}
+            </button>
+            {!security && <button className={`toggle-chip ${build ? "on" : ""}`} onClick={() => setBuild((b) => !b)} title={t("chat.buildModeHint")} aria-pressed={build}>
+              <Hammer size={14} /> {t("chat.buildMode")}
+            </button>}
+            <div className="grow" />
+            {models.length > 1 && (
+              <select className="model-select" value={model || config?.ai.model} onChange={(e) => setModel(e.target.value)} aria-label="Model">
+                {models.map((m) => (
+                  <option key={m} value={m}>{m}</option>
+                ))}
+              </select>
+            )}
+            {busy && !build ? (
+              <button className="send stop" onClick={stop} aria-label={t("chat.stop")} title={t("chat.stop")}>
+                <Square size={14} fill="currentColor" />
+              </button>
             ) : (
-              &lt;button className="send" onClick={() => send()} disabled={busy || (!input.trim() &amp;&amp; !files.length) || files.some((f) => f.uploading)} aria-label={t("chat.send")}&gt;
-                {busy ? &lt;Loader2 size={16} className="spin" ／&gt; : &lt;ArrowUp size={18} ／&gt;}
-              &lt;/button&gt;
-            )}&gt;
-            &lt;/div&gt;
-            &lt;div className="composer-note">{t("chat.disclaimer")}&lt;/div&gt;
-          &lt;/div&gt;
-        &lt;/div&gt;
-      &lt;/div&gt;
-    );
-  }
+              <button className="send" onClick={() => send()} disabled={busy || (!input.trim() && !files.length) || files.some((f) => f.uploading)} aria-label={t("chat.send")}>
+                {busy ? <Loader2 size={16} className="spin" /> : <ArrowUp size={18} />}
+              </button>
+            )}
+          </div>
+        </div>
+        <div className="composer-note">{t("chat.disclaimer")}</div>
+      </div>
+    </div>
+  );
 }
