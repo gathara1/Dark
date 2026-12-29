@@ -203,7 +203,9 @@ export async function runCompletion(input: CompletionInput): Promise<CompletionO
     ? `CONTRACT: User constraints to follow:\n${input.constraints}\n\n`
     : "";
   const systemPrompt = buildSystemPrompt(settings);
-  const finalSystemPrompt = constraintsPrefix + systemPrompt + `\n\n${agent.systemPrompt}`;
+  // Chat, API and project builder send their own system message: add nothing on top of it.
+  const hasSystem = input.messages.some((m) => m.role === "system");
+  const finalSystemPrompt = constraintsPrefix + (hasSystem ? "" : `${systemPrompt}\n\n${agent.systemPrompt}`);
 
   const messageTokens = estimateMessagesTokens(input.messages);
   const exempt = estimateTokens(`${systemPrompt}`);
@@ -220,7 +222,7 @@ export async function runCompletion(input: CompletionInput): Promise<CompletionO
   try {
     const result = await providerManager.chat({
       messages: [
-        { role: "system", content: finalSystemPrompt },
+        ...(finalSystemPrompt ? [{ role: "system" as const, content: finalSystemPrompt }] : []),
         ...input.messages
       ],
       model,
