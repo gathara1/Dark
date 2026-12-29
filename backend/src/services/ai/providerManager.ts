@@ -313,7 +313,7 @@ export class ProviderManager {
     const pc = providerConfig();
     const model = req.model || pc.model;
     let messages = req.messages;
-    if (pc.name === "ollama" && /qwen3/i.test(model)) {
+    if (!req.onReasoning && pc.name === "ollama" && /qwen3/i.test(model)) {
       messages = messages.map((m, i) => (i === 0 && m.role === "system" && typeof m.content === "string" ? { ...m, content: `${m.content}\n\n/no_think` } : m));
       if (messages[0]?.role !== "system") messages = [{ role: "system", content: "/no_think" }, ...messages];
     }
@@ -321,6 +321,11 @@ export class ProviderManager {
     if (req.maxTokens) base.max_tokens = pc.maxOutputCap > 0 ? Math.min(req.maxTokens, pc.maxOutputCap) : req.maxTokens;
     const extraKeys = Object.keys(pc.extraBody);
     if (this.extraBodySupported && extraKeys.length) Object.assign(base, pc.extraBody);
+    // Callers that show reasoning get thinking switched on; all others keep the preset.
+    if (req.onReasoning) {
+      delete base.think;
+      if (pc.name === "deepseek") base.thinking = { type: "enabled" };
+    }
     const withExtraFallback = async <T>(fn: (params: Record<string, unknown>) => Promise<T>): Promise<T> => {
       try {
         return await fn(base);
@@ -359,10 +364,15 @@ export class ProviderManager {
       let finishReason: string | null = null;
       let usage: ChatResult["usage"] = null;
       let resolvedModel = model;
-      const filter = createThinkFilter();
+      const filter = createThinkFilter(req.onReasoning);
       for await (const chunk of stream) {
         if (chunk.model) resolvedModel = chunk.model;
         const choice = chunk.choices?.[0];
+        const thought = choice?.delta?.reasoning_content ?? choice?.delta?.reasoning;
+        if (thought) {
+          onFirstByte();
+          req.onReasoning?.(thought);
+        }
         const delta = choice?.delta?.content;
         if (delta) {
           onFirstByte();
