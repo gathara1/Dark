@@ -524,6 +524,9 @@ export const en = {
   "common.connecting": "Connecting…",
   "github.connect": "Connect GitHub",
   "github.waiting_for_callback": "Waiting for GitHub…",
+  "github.push": "Push to GitHub",
+  "github.pushed": "Pushed to GitHub",
+  "github.open": "Open repo",
 };
 
 export type Dict = Record<keyof typeof en, string>;
