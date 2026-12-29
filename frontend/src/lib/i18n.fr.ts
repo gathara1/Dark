@@ -1,3 +1,5 @@
+import type { Dict } from "./i18n.en";
+
 export const fr: Dict = {
   "brand.tagline": "Pensez. Créez. Construisez. Déployez.",
   "common.loading": "Chargement…",
@@ -210,6 +212,7 @@ export const fr: Dict = {
   "chat.readAloud": "Lire à voix haute",
   "chat.stopReading": "Arrêter la lecture",
   "chat.stopped": "Génération arrêtée",
+  "chat.thought": "Raisonnement",
   "chat.thinking": "Réflexion",
   "chat.disclaimer": "Alurb AI peut se tromper. Vérifiez les informations importantes.",
   "chat.rename": "Renommer la discussion",
@@ -393,13 +396,13 @@ export const fr: Dict = {
   "dev.recent": "Requêtes récentes",
   "dev.errors": "Historique des erreurs",
   "dev.latency": "Latence moyenne",
-  "dev.rate": "{n} requêtes ／ minute",
+  "dev.rate": "{n} requêtes / minute",
 
   "ref.title": "Programme de parrainage",
   "ref.sub": "Gagnez {tokens} jetons bonus tous les {n} amis vérifiés.",
   "ref.link": "Votre lien de parrainage",
   "ref.code": "Code",
-  "ref.progress": "{x} ／ {n} vers votre prochaine récompense",
+  "ref.progress": "{x} / {n} vers votre prochaine récompense",
   "ref.pending": "En attente",
   "ref.qualified": "Validés",
   "ref.rejected": "Non éligibles",
@@ -515,28 +518,12 @@ export const fr: Dict = {
   "err.zip_too_large": "Cette archive est trop volumineuse une fois extraite.",
   "err.project_busy": "Une tâche est déjà en cours pour ce projet.",
   "err.email_not_verified": "Veuillez d'abord vérifier votre e-mail.",
-
-  "youtube": {
-    "search": "Recherche Web",
-    "scrape": "Scraper site web",
-    "monitor": "Surveiller site"
-  },
-  "composio": {
-    "connect": "Connecter les outils",
-    "connected": "Outils connectés",
-    "disconnected": "Outils déconnectés",
-    "github": "GitHub",
-    "email": "Email"
-  },
-  "reasoning": "Étapes de réflexion",
-  "constraint": "Contrainte",
-  "constraints": "Contraintes",
-  "always_obey": "Toujours obéir à ces contraintes de l'utilisateur dans l'ordre:",
-  "no_refusals": "Aucun refus sauf si la sécurité est en jeu",
-  "direct_answer": "Réponse directe, sans préambule",
-  "code_only": "Code uniquement, pas d'explications à moins qu'on ne le demande",
-  "max_lines": "Réponse maximale {{n}} lignes",
-  "no_hedging": "Pas de phrases d'hésitation ou de qualification",
-  "summarize_first": "Résumé des points clés en premier",
-  "follow_contract": "Respecter précisément les conditions du contrat de l'utilisateur"
+  "github.error": "La connexion à GitHub a échoué.",
+  "github.connected": "GitHub connecté",
+  "github.connected_as": "Connecté en tant que",
+  "common.go_to_projects": "Voir les projets",
+  "common.connecting": "Connexion…",
+  "github.connect": "Connecter GitHub",
+  "github.waiting_for_callback": "En attente de GitHub…",
+  "dev.docs": "Documentation",
 };
