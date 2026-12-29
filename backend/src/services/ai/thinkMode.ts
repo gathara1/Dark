@@ -1,5 +1,5 @@
-const OPEN = "xxx";
-const CLOSE = "xxx";
+const OPEN = "<think>";
+const CLOSE = "</think>";
 
 function partialSuffix(text: string, tag: string) {
   for (let k = Math.min(tag.length - 1, text.length); k > 0; k--) {
