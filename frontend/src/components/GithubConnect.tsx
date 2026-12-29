@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { useI18n } from "../../lib/i18n";
-import { useToast } from "../../components/Toast";
-import { api } from "../../lib/api";
+import { useI18n } from "../lib/i18n";
+import { useToast } from "../components/Toast";
+import { api } from "../lib/api";
 
 interface GithubConnectProps {
   onConnected?: (githubUser: { login: string; id: number }) => void;
