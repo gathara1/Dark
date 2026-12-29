@@ -403,7 +403,22 @@ ${batch.map((b) => `- ${b.path}: ${b.purpose}`).join("\n")}` },
             ],
           });
 
-          const parsed = parseFileBlocks(out.result.content);
+          let parsed = parseFileBlocks(out.result.content);
+          // A long or badly formatted batch reply: ask again, one file at a time.
+          if (!parsed.files.length) {
+            for (const b of batch) {
+              abortIf(signal);
+              const one = await runCompletion({
+                userId, feature: "project_generate", via: "app", signal, refId: projectId,
+                maxOutputTokens: env().AI_PROJECT_MAX_OUTPUT_TOKENS, temperature: 0,
+                messages: [
+                  { role: "system", content: `${sys}\n\n${FILE_FORMAT_INSTRUCTIONS}` },
+                  { role: "user", content: `Project request:\n"""${request}"""\n\nWrite only this file, complete: ${b.path}: ${b.purpose}\nStart your reply with <<<FILE: ${b.path}>>> and end it with <<<END FILE>>>.` },
+                ],
+              });
+              parsed.files.push(...parseFileBlocks(one.result.content).files);
+            }
+          }
           if (!parsed.files.length) {
             throw new AppError(502, "generation_unparseable", "Model returned no files in expected format");
           }
