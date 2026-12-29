@@ -526,4 +526,7 @@ export const fr: Dict = {
   "github.connect": "Connecter GitHub",
   "github.waiting_for_callback": "En attente de GitHub…",
   "dev.docs": "Documentation",
+  "github.push": "Envoyer sur GitHub",
+  "github.pushed": "Envoyé sur GitHub",
+  "github.open": "Ouvrir le dépôt",
 };
