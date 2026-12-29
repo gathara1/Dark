@@ -23,6 +23,7 @@ export function parseFileBlocks(text: string): ParsedFiles {
   const deletes: string[] = [];
   const re = /<<<FILE:\s*([^\n>]+?)\s*>>>\n([\s\S]*?)\n?<<<END FILE>>>/g;
   let m: RegExpExecArray | null;
+  text = text.replace(/\r\n/g, "\n");
   while ((m = re.exec(text))) {
     const p = safeRelativePath(m[1]!.trim());
     if (!p || isForbiddenPath(p)) continue;
