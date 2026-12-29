@@ -51,7 +51,7 @@ const GENERIC: Preset = {
   baseURL: () => "",
   model: () => "",
   local: false,
-  timeoutMs: 120_000,
+  timeoutMs: 600_000,
   extraBody: {},
   capabilities: { vision: false, audio: false, tools: false }
 };
