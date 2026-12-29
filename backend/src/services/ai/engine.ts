@@ -211,10 +211,9 @@ export async function runCompletion(input: CompletionInput): Promise<CompletionO
   const exempt = estimateTokens(`${systemPrompt}`);
   const promptEstimate = Math.max(1, messageTokens + exempt);
 
-  const desired = Math.min(
-    input.maxOutputTokens ?? settings.maxOutputTokens,
-    planTokenCap || Number.POSITIVE_INFINITY
-  );
+  // Project builds write whole files: the chat-sized plan cap would cut them off.
+  const cap = String(input.feature).startsWith("project_") ? Number.POSITIVE_INFINITY : planTokenCap || Number.POSITIVE_INFINITY;
+  const desired = Math.min(input.maxOutputTokens ?? settings.maxOutputTokens, cap);
 
   const reservation = await reserveTokens(input.userId, promptEstimate, desired);
 
