@@ -99,7 +99,10 @@ const PROJECT_RULES = (maxFiles: number) => `You are the Alurb AI project engine
 
 Engineering rules:
 - Every file must be complete and runnable. No placeholders, no TODO, no truncated code.
-- Budget: at most ${maxFiles} files total, including README.md and index.html. Keep it minimal: one index.html, one README.md, and the fewest components that make the UI coherent. Merge small components into one file rather than splitting.
+- Budget: at most ${maxFiles} files total, including README.md and index.html. Use the budget to build a complete product, not a demo.
+- Architect it in layers: a hash router, one file per page under src/pages/, shared UI under src/components/, a state store under src/store/, data access services under src/services/ and seed data in src/data.js.
+- Include every screen a real product needs (home, listing, detail, search and filters, user library or dashboard, settings, not-found) with every button and link working.
+- Keep each file focused and under about 300 lines; split larger ones.
 - The app must work immediately in a sandboxed iframe with NO build step. The root index.html loads Tailwind with <script src="https://cdn.tailwindcss.com"></script> and your own code as ES modules (<script type="module" src="src/main.js"></script>).
 - For interactive UIs use Preact and htm from esm.sh (import { h, render } from "https://esm.sh/preact"; import htm from "https://esm.sh/htm";), split into small component files under src/components/. Plain JavaScript only.
 - Design like a top product studio: clear visual hierarchy, generous spacing, one accent color, dark and light themes, rounded cards, subtle shadows and transitions, realistic sample content (never lorem ipsum), inline SVG icons, mobile-first responsive layout, accessible labels and focus states.
@@ -174,7 +177,7 @@ async function planProject(
 ): Promise<ProjectPlan | null> {
   const out = await runCompletion({
     userId, feature: "project_plan", via: "app", signal, refId: projectId,
-    maxOutputTokens: 2200, temperature: 0.2,
+    maxOutputTokens: 6000, temperature: 0.2,
     messages: [
       { role: "system", content: sys },
       { role: "user", content:
@@ -371,7 +374,9 @@ export async function startGeneration(projectId: string, userId: unknown, reques
           } },
         );
 
-        const batches = chunk(plan.files, 5);
+        // Write the preview page first, so even a partial build opens.
+        plan.files.sort((a, b) => Number(b.path === plan.entry) - Number(a.path === plan.entry));
+        const batches = chunk(plan.files, 2);
         let done = 0;
         for (const batch of batches) {
           abortIf(signal);
@@ -405,8 +410,10 @@ ${batch.map((b) => `- ${b.path}: ${b.purpose}`).join("\n")}` },
 
           let parsed = parseFileBlocks(out.result.content);
           // A long or badly formatted batch reply: ask again, one file at a time.
-          if (!parsed.files.length) {
-            for (const b of batch) {
+          const got = new Set(parsed.files.map((f) => f.path));
+          const missing = batch.filter((b) => !got.has(b.path));
+          if (missing.length) {
+            for (const b of missing) {
               abortIf(signal);
               const one = await runCompletion({
                 userId, feature: "project_generate", via: "app", signal, refId: projectId,
@@ -547,9 +554,9 @@ Reply ONLY with JSON {"files": string[]} listing up to 15 existing files that mu
       abortIf(signal);
       await progress(projectId, "editing", 35, "Applying targeted changes", "editing");
 
-      const out = await runCompletion({
+      const requestEdit = (reminder: string) => runCompletion({
         userId, feature: "project_edit", via: "app", signal, refId: projectId,
-        maxOutputTokens: env().AI_PROJECT_MAX_OUTPUT_TOKENS, temperature: 0.2,
+        maxOutputTokens: env().AI_PROJECT_MAX_OUTPUT_TOKENS, temperature: reminder ? 0 : 0.2,
         messages: [
           { role: "system", content: `${sys}\n\n${FILE_FORMAT_INSTRUCTIONS}` },
           { role: "user", content:
@@ -568,13 +575,18 @@ Rules:
 - Return ONLY complete modified files, or a deletions list, in the file-block format.
 - Preserve unrelated code, comments, and version pins.
 - Update every caller when a signature changes.
-- Do not invent files that aren't in the tree unless the change requires them.` },
+- Do not invent files that aren't in the tree unless the change requires them.${reminder}` },
         ],
       });
 
-      const parsed = parseFileBlocks(out.result.content);
+      let out = await requestEdit("");
+      let parsed = parseFileBlocks(out.result.content);
       if (!parsed.files.length && !parsed.deletes.length) {
-        throw new AppError(502, "edit_unparseable", "Model returned no file changes");
+        out = await requestEdit("\n\nYour reply must start with <<<FILE: path>>> and every file must end with <<<END FILE>>>. Change as few files as possible.");
+        parsed = parseFileBlocks(out.result.content);
+      }
+      if (!parsed.files.length && !parsed.deletes.length) {
+        throw new AppError(502, "edit_unparseable", `Model returned no file changes (stopped: ${out.result.finishReason || "unknown"})`);
       }
       await saveFiles(projectId, parsed.files, parsed.deletes, "ai", signal);
 
