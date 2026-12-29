@@ -494,3 +494,13 @@ html.intro-lock body { overflow: hidden; }
 .community-follow { flex: 1; background: #25D366 !important; border-color: #25D366 !important; color: #06240f !important; box-shadow: none !important; }
 .community-follow:hover { background: #1fbe5b !important; }
 @media (max-width: 560px) { .community { left: 16px; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom)); width: auto; } }
+
+/* Reading-first chat layout */
+.thread-inner, .composer, .composer-note { max-width: 720px; margin-inline: auto; }
+.msg-ai-avatar { display: none; }
+.msg:not(.user) .msg-body { font-size: 16px; line-height: 1.7; }
+.msg.user .bubble { background: var(--surface-secondary); border: 0; border-radius: 16px; }
+.composer { border-radius: 22px; }
+.thought { margin: 0 0 12px; color: var(--text-tertiary); font-size: 14px; }
+.thought summary { cursor: pointer; padding: 4px 0; }
+.thought-body { white-space: pre-wrap; border-left: 2px solid var(--accent-soft); padding-left: 12px; max-height: 320px; overflow: auto; }
