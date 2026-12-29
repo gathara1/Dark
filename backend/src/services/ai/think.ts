@@ -1,5 +1,5 @@
-const OPEN = "xxx";
-const CLOSE = "xxx";
+const OPEN = "<think>";
+const CLOSE = "</think>";
 
 function partialSuffix(text: string, tag: string) {
   for (let k = Math.min(tag.length - 1, text.length); k > 0; k--) {
@@ -8,7 +8,7 @@ function partialSuffix(text: string, tag: string) {
   return 0;
 }
 
-export function createThinkFilter() {
+export function createThinkFilter(onReasoning?: (text: string) => void) {
   let inside = false;
   let buffer = "";
   let started = false;
@@ -28,9 +28,12 @@ export function createThinkFilter() {
           const end = buffer.indexOf(CLOSE);
           if (end < 0) {
             const keep = partialSuffix(buffer, CLOSE);
+            const thought = buffer.slice(0, buffer.length - keep);
+            if (thought) onReasoning?.(thought);
             buffer = buffer.slice(Math.max(0, buffer.length - keep));
             return emit(out);
           }
+          if (end > 0) onReasoning?.(buffer.slice(0, end));
           buffer = buffer.slice(end + CLOSE.length);
           inside = false;
           continue;
