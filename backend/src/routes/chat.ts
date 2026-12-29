@@ -47,6 +47,7 @@ function presentConversation(c: any, pinned: Set<string>) {
 
 export function presentMessage(m: any) {
   return {
+    reasoning: m.reasoning || "",
     id: String(m._id),
     conversationId: String(m.conversationId),
     role: m.role,
@@ -179,6 +180,7 @@ async function streamAssistant(req: Request, res: Response, conv: any, assistant
   });
   sse.send("start", { messageId: String(assistant._id), conversationId: String(conv._id) });
   let content = "";
+  let reasoning = "";
   let lastSave = Date.now();
   try {
     const out = await runCompletion({
@@ -189,6 +191,10 @@ async function streamAssistant(req: Request, res: Response, conv: any, assistant
       via: "app",
       signal: controller.signal,
       refId: String(assistant._id),
+      onReasoning: (t) => {
+        reasoning += t;
+        sse.send("reasoning", { text: t });
+      },
       onDelta: (t) => {
         content += t;
         sse.send("delta", { text: t });
@@ -203,6 +209,7 @@ async function streamAssistant(req: Request, res: Response, conv: any, assistant
       {
         $set: {
           content: out.result.content,
+          reasoning,
           status: "complete",
           model: out.result.model,
           usage: { promptTokens: out.usage.promptTokens, completionTokens: out.usage.completionTokens, totalTokens: out.usage.totalTokens, estimated: out.usage.estimated }
@@ -217,7 +224,7 @@ async function streamAssistant(req: Request, res: Response, conv: any, assistant
     const partial = (e.details as any)?.partial ?? content;
     await Message.updateOne(
       { _id: assistant._id },
-      { $set: { content: partial, status: stopped ? "stopped" : "error", error: stopped ? null : e.code || "error" } }
+      { $set: { reasoning, content: partial, status: stopped ? "stopped" : "error", error: stopped ? null : e.code || "error" } }
     );
     finished = true;
     if (!stopped) sse.send("error", { code: e.code || "internal_error", message: e.message, details: e.status === 402 ? e.details : undefined });
