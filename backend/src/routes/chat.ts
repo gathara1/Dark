@@ -8,6 +8,7 @@ import { openSse } from "../lib/sse.js";
 import { getAiSettings, getPlan } from "../services/settings.js";
 import { buildContext, resolveAttachments } from "../services/chat.js";
 import { runCompletion } from "../services/ai/engine.js";
+import { addLookup } from "../services/integrations.js";
 import { titleFrom } from "../services/ai/prompt.js";
 import { limiter } from "../lib/rateLimit.js";
 
@@ -183,6 +184,7 @@ async function streamAssistant(req: Request, res: Response, conv: any, assistant
   let reasoning = "";
   let lastSave = Date.now();
   try {
+    await addLookup(String(req.user._id), messages, controller.signal);
     const out = await runCompletion({
       userId: req.user._id,
       messages,
