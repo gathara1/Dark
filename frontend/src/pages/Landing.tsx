@@ -54,7 +54,7 @@ export function Landing() {
           </div>
           <div className="hero-art" style={d(0.2)}>
             <span className="sweep" />
-            <img src="/Alurb-hero.jpg" alt="Alurb AI" />
+            <img src="/obsydia-hero.jpg" alt="Alurb AI" />
             <span className="hero-tag">THINK · CREATE · BUILD · DEPLOY</span>
           </div>
         </div>
