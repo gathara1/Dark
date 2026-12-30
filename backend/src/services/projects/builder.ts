@@ -6,6 +6,8 @@ import { runCompletion } from "../ai/engine.js";
 
 // A reply that hits the output limit is continued, so long files still arrive whole.
 const MAX_CONTINUATIONS = 6;
+// Safety ceiling only, so a runaway plan cannot drain tokens without end.
+const MAX_PROJECT_FILES = 500;
 async function completeProject(input: Parameters<typeof runCompletion>[0]): ReturnType<typeof runCompletion> {
   let out = await runCompletion(input);
   let text = out.result.content;
@@ -123,7 +125,7 @@ const PROJECT_RULES = (maxFiles: number) => `You are the Alurb AI project engine
 
 Engineering rules:
 - Every file must be complete and runnable. No placeholders, no TODO, no truncated code.
-- Budget: at most ${maxFiles} files total, including README.md and index.html. Use the budget to build a complete product, not a demo.
+- Use as many files as a complete product needs (hard ceiling ${maxFiles}, including README.md and index.html). Build the product, not a demo.
 - Architect it in layers: a hash router, one file per page under src/pages/, shared UI under src/components/, a state store under src/store/, data access services under src/services/ and seed data in src/data.js.
 - Include every screen a real product needs (home, listing, detail, search and filters, user library or dashboard, settings, not-found) with every button and link working.
 - Keep each file focused and under about 300 lines; split larger ones.
@@ -377,7 +379,7 @@ export async function startGeneration(projectId: string, userId: unknown, reques
       await acquireSlot(signal);
 
       const { settings, plan: userPlan } = await userContext(userId);
-      const maxFiles = userPlan.advancedProjects ? 40 : 14;
+      const maxFiles = MAX_PROJECT_FILES;
       const sys = systemFor(settings, lang, maxFiles);
 
       await progress(projectId, "planning", 5, "Analyzing the request and planning the architecture", "planning");
@@ -542,7 +544,7 @@ export async function startEdit(projectId: string, userId: unknown, instruction:
       await acquireSlot(signal);
 
       const { settings, plan: userPlan } = await userContext(userId);
-      const maxFiles = userPlan.advancedProjects ? 40 : 14;
+      const maxFiles = MAX_PROJECT_FILES;
       const sys = systemFor(settings, lang, maxFiles);
 
       await progress(projectId, "inspecting", 5, "Inspecting the existing project", "generating");
