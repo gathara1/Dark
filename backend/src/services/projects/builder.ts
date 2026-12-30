@@ -610,7 +610,7 @@ Rules:
         parsed = parseFileBlocks(out.result.content);
       }
       if (!parsed.files.length && !parsed.deletes.length) {
-        throw new AppError(502, "edit_unparseable", `Model returned no file changes (stopped: ${out.result.finishReason || "unknown"})`);
+        throw new AppError(502, "edit_unparseable", `Model returned no file changes (stopped: ${out.result.finishReason || "unknown"}, received ${out.result.content.length} characters)`);
       }
       await saveFiles(projectId, parsed.files, parsed.deletes, "ai", signal);
 
