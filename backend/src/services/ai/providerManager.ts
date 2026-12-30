@@ -326,11 +326,22 @@ export class ProviderManager {
       delete base.think;
       if (pc.name === "deepseek") base.thinking = { type: "enabled" };
     }
+    // DeepSeek thinks by default, and thinking counts against max_tokens. Hidden
+    // calls (project files, titles) need the whole budget for the answer.
+    let switchedOff = false;
+    if (!req.onReasoning && /deepseek/i.test(model) && !base.thinking) {
+      base.thinking = { type: "disabled" };
+      switchedOff = true;
+    }
     const withExtraFallback = async <T>(fn: (params: Record<string, unknown>) => Promise<T>): Promise<T> => {
       try {
         return await fn(base);
       } catch (err) {
         const c = classifyError(err);
+        if (switchedOff && c.kind === "client" && /thinking|unknown|unrecognized|unsupported|extra/i.test(c.message)) {
+          delete base.thinking;
+          return await fn(base);
+        }
         if (c.kind === "client" && this.extraBodySupported && extraKeys.some((k) => base[k] !== undefined) && (extraKeys.some((k) => c.message.toLowerCase().includes(k.toLowerCase())) || /unknown|unrecognized|unsupported|extra/i.test(c.message))) {
           this.extraBodySupported = false;
           for (const k of extraKeys) delete base[k];
